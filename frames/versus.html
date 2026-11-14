@@ -33,7 +33,6 @@
   .side-b .row .value, .side-b .puzzle { color: var(--y-pale); }
 
   .centre { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 18px; padding: 0 24px; text-align: center; }
-  .centre .label b { display: block; color: var(--white); font-weight: 700; margin-top: 4px; }
   /* Each score gets half the panel and shrinks to fit, so 10 and up still fit. */
   .scores { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; }
   .score { font-size: 190px; font-weight: 800; line-height: 190px; height: 190px; color: var(--white); }
@@ -116,7 +115,7 @@ function side(state, e, which, won) {
     const pb = p.events?.[state.event?.puzzle] || {};
     const event = puzzleName(state.event?.puzzle, true);
     rows = [
-      ["WCA ID", p.wcaId], ["Team", e.team],
+      ["Team", e.team],
       [`${event} single`, pb.single], [`${event} average`, pb.average],
     ].filter(([, v]) => v).map(([k, v]) =>
       `<div class="row"><span class="grow">${esc(k)}</span><span class="value">${esc(v)}</span></div>`).join("");
@@ -195,7 +194,7 @@ store.subscribe((full) => {
     paint(`#${which}`, side(state, m[which], which, winner === which));
   }
   paint("#centre", `
-    <div class="label">Best of ${m.bestOf}<b>First to ${m.needed}</b></div>
+    <div class="label">Best of ${m.bestOf}</div>
     <div class="scores">
       <div class="score" data-fit="line" data-k="a" data-v="${m.scoreA}">${m.scoreA}</div>
       <div class="vs">VS</div>

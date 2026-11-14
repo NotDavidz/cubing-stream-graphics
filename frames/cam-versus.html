@@ -57,16 +57,16 @@ store.subscribe((full) => {
   const state = thisMatch(full);       // ?match=2 shows the second match
   paint("#scorebar", scoreBar(state));
   paint(".infobar", eventInfobar(state));
+  const solo = Boolean(state.competitors?.[state.match?.a]);
   for (const slot of ["a", "b"]) {
-    const { cam, who, status, side } = camInfo(state, slot);
+    const { cam, who, side } = camInfo(state, slot);
     document.querySelector(`#cam-${slot}`).className = camClass(state, slot);
     paint(`#burst-${slot}`, burst(state, slot));
     document.querySelector(`#result-${slot}`).className = `result ${side}`;
     paint(`#result-${slot}`, `
       ${avatar(who, 78, side)}
       <span class="nm">${esc(who.name)}</span>
-      <small>${esc(who.team || "")}</small>
-      ${status.label ? `<span class="tag ${status.tone === "alert" ? "alert" : ""}" data-k="status" data-v="${esc(status.label)}" style="font-size:26px">${esc(status.label)}</span>` : ""}
+      <small>${esc(solo ? who.team || "" : "")}</small>
       ${cam.time ? `<span class="time" data-k="time" data-v="${esc(cam.time)}">${esc(cam.time)}</span>` : ""}`);
   }
 });

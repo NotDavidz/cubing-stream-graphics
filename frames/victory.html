@@ -11,7 +11,6 @@
           outline: 6px solid var(--y-gold); outline-offset: -6px; position: relative; overflow: hidden; }
   .hero .avatar { animation: pop .5s .15s ease-out both; }
   .hero .text { min-width: 0; display: flex; flex-direction: column; gap: 14px; position: relative; }
-  .hero .tag { align-self: flex-start; font-size: 26px; padding: 5px 18px; background: var(--y-bright); animation: wipe .4s .2s ease-out both; }
   .hero .name { font-size: 124px; font-weight: 800; line-height: 1; text-transform: uppercase; color: var(--y-gold); animation: wipe .6s .3s ease-out both; }
   .hero .note { font-size: 30px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
   .hero .empty { grid-column: 1 / -1; text-align: center; font-size: 30px; }
@@ -75,7 +74,6 @@ store.subscribe((full) => {
     ${confetti()}
     ${avatar(winner, 330)}
     <div class="text">
-      <span class="tag">${esc(e.title || "Event")} ${plural ? "champions" : "champion"}</span>
       <div class="name" data-fit="line">${esc(winner.name)}</div>
       ${v.note ? `<div class="note" data-fit="line">${esc(v.note)}</div>` : ""}
       ${score ? `<div class="result">

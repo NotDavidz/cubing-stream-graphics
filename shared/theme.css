@@ -136,7 +136,7 @@ main { flex: 1; min-height: 0; margin: 20px 0; position: relative; z-index: 1; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .side-b .avatar, .avatar.b { background: var(--y-pale); }
 
-.puzzle { display: block; color: var(--y-gold); }
+.puzzle { display: block; flex: none; color: var(--y-gold); }
 .puzzle svg { display: block; width: 100%; height: 100%; }
 
 /* Small tag, in the manner of the "NEW!" ribbon. */

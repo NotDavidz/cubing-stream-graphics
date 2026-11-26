@@ -30,6 +30,25 @@ export function matchInfo(state) {
   };
 }
 
+// ---------- Which camera belongs to which side ----------
+// The cameras point at people, not at sides, so "Swap sides" leaves them
+// alone. Each camera is matched to a side by who is in front of it: the
+// player themselves, or a member of the team. Returns { a: side, b: side },
+// camera slot -> side. It is always a straight swap or no swap, so the same
+// map also gives side -> camera slot.
+function sideOfPerson(state, id) {
+  const m = state.match || {};
+  if (!id) return "";
+  return ["a", "b"].find((side) => m[side] && (m[side] === id || (state.teams?.[m[side]]?.members || []).includes(id))) || "";
+}
+
+export function cameraSides(state) {
+  const [onA, onB] = ["a", "b"].map((slot) => sideOfPerson(state, state.cameras?.[slot]?.competitor));
+  // Camera A shows side B's solver, or camera B shows side A's: crossed over.
+  const crossed = (onA === "b" && onB !== "b") || (onB === "a" && onA !== "a");
+  return crossed ? { a: "b", b: "a" } : { a: "a", b: "b" };
+}
+
 // ---------- Solve history ----------
 // state.match.solves = [{ a: "8.14", b: "10.02+", winner: "a" | "b" | "" }]
 // One entry per solve, as recorded from the two cameras (Live > Solves).

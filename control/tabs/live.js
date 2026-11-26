@@ -7,13 +7,13 @@
 
 import { store } from "../../shared/store.js";
 import { SCENES, sceneById } from "../../shared/scenes.js";
-import { matchInfo, victoryInfo, solveResult } from "../../shared/match.js";
+import { matchInfo, victoryInfo, solveResult, cameraSides } from "../../shared/match.js";
 import { STATUSES } from "../../shared/camera.js";
 import { pickbanStatus, defaultSequence } from "../../shared/pickban.js";
 import { esc, puzzleIcon, puzzleName, shownId } from "../../shared/ui.js";
 import {
   S, redraw, field, number, select, picker, btn, seg, box, row, hint,
-  people, teams, nameOf, matchMode, sideOptions, puzzleOptions,
+  people, teams, nameOf, matchMode, sideOptions, puzzleOptions, clearCameras,
 } from "../kit.js";
 import { resultsEditor } from "./bracket.js";
 
@@ -63,9 +63,11 @@ function scoreBox() {
 
 const matchupBox = (title) => box(title, row(sidePickers()));
 
-// What the two cameras show right now, read as one solve.
+// What the two cameras show right now, read as one solve, by side: side A's
+// time comes from whichever camera has side A's solver.
 function currentSolve() {
-  const [a, b] = ["a", "b"].map((slot) => solveResult(S.cameras?.[slot]?.time, S.cameras?.[slot]?.status));
+  const slots = cameraSides(S);
+  const [a, b] = ["a", "b"].map((side) => solveResult(S.cameras?.[slots[side]]?.time, S.cameras?.[slots[side]]?.status));
   const ready = !isNaN(a.value) && !isNaN(b.value);
   return { a: a.text, b: b.text, ready, winner: !ready || a.value === b.value ? "" : a.value < b.value ? "a" : "b" };
 }
@@ -82,7 +84,7 @@ function solvesBox() {
       btn("Clear times", "clearTimes"), btn("Undo last solve", "undoSolve", "", "", solves.length ? "" : "disabled"))}
     ${solves.map((s, i) => `<div class="m"><span class="id">${i + 1}</span><span class="nm r2">${esc(s.a)}</span>
       <span></span><span></span><span class="nm">${esc(s.b)}</span><span class="hint">${who(s.winner)}</span></div>`).reverse().join("")}
-    ${hint("Camera A is side A. +2 adds two seconds; DNF and DNS lose to any time. The + and − buttons still change the score without touching this list.")}`);
+    ${hint("Each camera counts for the side its solver is on, so this still works after Swap sides. +2 adds two seconds; DNF and DNS lose to any time. The + and − buttons still change the score without touching this list.")}`);
 }
 
 // Who is in front of a camera. In a team match the two teams' members are
@@ -104,7 +106,7 @@ function solverSelect(slot) {
   return `<label>Solver<select data-path="cameras.${slot}.competitor">${missing}${body}</select></label>`;
 }
 
-function cameraBox(slot, title = `Camera ${slot.toUpperCase()}`) {
+function cameraBox(slot, title = `Camera ${slot.toUpperCase()} · side ${cameraSides(S)[slot].toUpperCase()}`) {
   const cam = S.cameras?.[slot] || {};
   const status = cam.status || "none";
   return box(`${title} · ${esc(nameOf(cam.competitor))}`, `
@@ -222,7 +224,9 @@ const PANELS = {
   victory: () => victoryBox() + scoreBox(),
   "cam-versus": () => scoreBox() + cameraBox("a") + cameraBox("b") + solvesBox() + alertsBox(),
   "cam-solo": () => soloCameraBox() + alertsBox() + scoreBox(),
-  scorebug: () => scoreBox() + cameraBox("a", "Left side · camera A") + cameraBox("b", "Right side · camera B") + solvesBox() + bugBox() + alertsBox(),
+  // Listed by side: after Swap sides, camera B's solver is on the left.
+  scorebug: () => { const slot = cameraSides(S);
+    return scoreBox() + cameraBox(slot.a, `Left side · camera ${slot.a.toUpperCase()}`) + cameraBox(slot.b, `Right side · camera ${slot.b.toUpperCase()}`) + solvesBox() + bugBox() + alertsBox(); },
 };
 
 // ---------- The tab ----------
@@ -286,7 +290,8 @@ export default {
       const [key, delta] = arg.split(":");
       store.set(`match.${key}`, Math.max(0, (Number(S.match?.[key]) || 0) + Number(delta)));
     },
-    resetScore: () => store.patch([{ path: "match.scoreA", value: 0 }, { path: "match.scoreB", value: 0 }, { path: "match.solves", value: [] }]),
+    // Back to 0 - 0 is a fresh start, so the cameras are wiped too.
+    resetScore: () => store.patch([{ path: "match.scoreA", value: 0 }, { path: "match.scoreB", value: 0 }, { path: "match.solves", value: [] }, ...clearCameras()]),
 
     recordSolve() {
       const now = currentSolve();
@@ -305,8 +310,7 @@ export default {
       if (key) ops.push({ path: `match.${key}`, value: Math.max(0, (Number(S.match?.[key]) || 0) - 1) });
       store.patch(ops);
     },
-    clearTimes: () => store.patch(["a", "b"].flatMap((slot) =>
-      [{ path: `cameras.${slot}.time`, value: "" }, { path: `cameras.${slot}.status`, value: "none" }])),
+    clearTimes: () => store.patch(clearCameras()),
     swapSides() {
       // The cameras are left alone: they are pointed at people, not at sides.
       const m = S.match || {};
@@ -316,11 +320,12 @@ export default {
         { path: "match.solves", value: (m.solves || []).map((s) => ({ a: s.b, b: s.a, winner: s.winner && (s.winner === "a" ? "b" : "a") })) },
       ]);
     },
-    // In a player v player match the cameras follow the two players.
+    // In a player v player match the cameras follow the two players: the
+    // camera that was on this side's old player now shows the new one.
     side(side, el) {
       // A different side means this is no longer the bracket match that was loaded.
-      const ops = [{ path: `match.${side}`, value: el.value }, { path: "match.source", value: null }, { path: "match.solves", value: [] }];
-      if (matchMode() === "solo") ops.push({ path: `cameras.${side}.competitor`, value: el.value });
+      const ops = [{ path: `match.${side}`, value: el.value }, { path: "match.source", value: null }, { path: "match.solves", value: [] }, ...clearCameras()];
+      if (matchMode() === "solo") ops.push({ path: `cameras.${cameraSides(S)[side]}.competitor`, value: el.value });
       store.patch(ops);
     },
     showVictory() {

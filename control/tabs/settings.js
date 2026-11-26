@@ -5,7 +5,7 @@ import { store } from "../../shared/store.js";
 import { PUZZLES } from "../../shared/puzzles.js";
 import { defaultSequence } from "../../shared/pickban.js";
 import { esc, puzzleName } from "../../shared/ui.js";
-import { S, field, btn, seg, segAct, box, row, hint, people, teams, matchMode } from "../kit.js";
+import { S, field, btn, seg, segAct, box, row, hint, people, teams, matchMode, clearCameras } from "../kit.js";
 
 export default {
   id: "settings",
@@ -61,7 +61,7 @@ export default {
       const b = ids.includes(S.match?.b) ? S.match.b : ids.find((id) => id !== a) || "";
       store.patch([
         { path: "match.mode", value: mode }, { path: "match.a", value: a }, { path: "match.b", value: b },
-        { path: "match.source", value: null }, { path: "match.solves", value: [] },
+        { path: "match.source", value: null }, { path: "match.solves", value: [] }, ...clearCameras(),
         ...(mode === "solo" ? [{ path: "cameras.a.competitor", value: a }, { path: "cameras.b.competitor", value: b }] : []),
       ]);
     },

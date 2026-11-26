@@ -56,11 +56,12 @@ store.subscribe((state) => {
   paint("#scorebar", scoreBar(state));
   paint(".infobar", eventInfobar(state));
   for (const slot of ["a", "b"]) {
-    const { cam, who, status } = camInfo(state, slot);
+    const { cam, who, status, side } = camInfo(state, slot);
     document.querySelector(`#cam-${slot}`).className = camClass(state, slot);
     paint(`#burst-${slot}`, burst(state, slot));
+    document.querySelector(`#result-${slot}`).className = `result ${side}`;
     paint(`#result-${slot}`, `
-      ${avatar(who, 78, slot)}
+      ${avatar(who, 78, side)}
       <span class="nm">${esc(who.name)}</span>
       <small>${esc(who.team || "")}</small>
       ${status.label ? `<span class="tag ${status.tone === "alert" ? "alert" : ""}" data-k="status" data-v="${esc(status.label)}" style="font-size:26px">${esc(status.label)}</span>` : ""}

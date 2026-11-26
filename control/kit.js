@@ -78,6 +78,11 @@ export const teams = () => Object.entries(S.teams || {});
 export const nameOf = (id) => S.teams?.[id]?.name || S.competitors?.[id]?.name || "—";
 export const newId = (prefix) => prefix + Date.now().toString(36);
 
+// Wipes both cameras' time and +2 / DNF, for a fresh match: a penalty from
+// the last match must not still be on screen when the next one starts.
+export const clearCameras = () => ["a", "b"].flatMap((slot) =>
+  [{ path: `cameras.${slot}.time`, value: "" }, { path: `cameras.${slot}.status`, value: "none" }]);
+
 // A match is team v team or player v player, never a mix (Settings > Match).
 export const matchMode = () => S.match?.mode || (S.competitors?.[S.match?.a] ? "solo" : "team");
 export const sideOptions = () => (matchMode() === "solo" ? people() : teams()).map(([id, x]) => [id, x.name]);

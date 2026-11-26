@@ -1,7 +1,7 @@
 // Pieces shared by the hollow (camera) frames.
 
 import { esc, entity, avatar, puzzle } from "./ui.js";
-import { matchInfo } from "./match.js";
+import { matchInfo, cameraSides } from "./match.js";
 
 // Everything the operator can flash on a camera. `tone` picks the look:
 // "alert" = red glowing frame, "good" = bright yellow frame.
@@ -15,16 +15,18 @@ export const STATUSES = {
   pb:    { label: "PB",   button: "PB",   tone: "good" },
 };
 
+// side: which side of the match this camera's solver is on ("a" or "b").
 export function camInfo(state, slot) {
   const cam = state.cameras?.[slot] || {};
   const status = STATUSES[cam.status] || STATUSES.none;
-  return { cam, status, who: entity(state, cam.competitor) };
+  return { cam, status, who: entity(state, cam.competitor), side: cameraSides(state)[slot] };
 }
 
-// Class list for a .cam element.
+// Class list for a .cam element. The colour follows the side, so a camera
+// keeps its team's colour after "Swap sides".
 export function camClass(state, slot) {
-  const { status } = camInfo(state, slot);
-  return `cam ${slot} ${status.tone || ""}`;
+  const { status, side } = camInfo(state, slot);
+  return `cam ${side} ${status.tone || ""}`;
 }
 
 export function burst(state, slot) {

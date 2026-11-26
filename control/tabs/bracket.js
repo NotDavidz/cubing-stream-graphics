@@ -4,7 +4,7 @@
 import { store, getPath } from "../../shared/store.js";
 import { buildElimination, swissPair, hasThirdPlace } from "../../shared/bracket.js";
 import { esc } from "../../shared/ui.js";
-import { S, val, btn, box, row, hint, people, teams, matchMode, idByName } from "../kit.js";
+import { S, val, btn, box, row, hint, people, teams, matchMode, idByName, clearCameras } from "../kit.js";
 
 const FORMATS = { single: "Single elimination", double: "Double elimination", swiss: "Swiss" };
 
@@ -95,7 +95,7 @@ export default {
         { path: "match.mode", value: solo ? "solo" : "team" },
         { path: "match.a", value: a }, { path: "match.b", value: b },
         { path: "match.scoreA", value: 0 }, { path: "match.scoreB", value: 0 },
-        { path: "match.source", value: { path, a } }, { path: "match.solves", value: [] },
+        { path: "match.source", value: { path, a } }, { path: "match.solves", value: [] }, ...clearCameras(),
         ...(solo ? [{ path: "cameras.a.competitor", value: a }, { path: "cameras.b.competitor", value: b }] : []),
       ]);
     },

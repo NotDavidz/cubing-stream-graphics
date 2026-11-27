@@ -90,16 +90,64 @@
    across the name once; the other half steps back. The margins stretch the
    colour to the bar's edge and half way into the gap, where the score's meets it. */
 .scorebar .num.won { background: var(--y-bright); color: var(--ink); box-shadow: 0 0 0 12px var(--y-bright); }
-.scorebar .team.won { position: relative; align-self: stretch; background: var(--y-bright); }
-.scorebar .team.a.won { margin: 0 -11px 0 -16px; padding: 0 11px 0 16px; }
-.scorebar .team.b.won { margin: 0 -16px 0 -11px; padding: 0 16px 0 11px; }
-.scorebar .team.won::after {
+.scorebar .team.won, .scorebar .team.penalty { position: relative; align-self: stretch; background: var(--y-bright); }
+.scorebar .team.a.won, .scorebar .team.a.penalty { margin: 0 -11px 0 -16px; padding: 0 11px 0 16px; }
+.scorebar .team.b.won, .scorebar .team.b.penalty { margin: 0 -16px 0 -11px; padding: 0 16px 0 11px; }
+.scorebar .team.won::after, .scorebar .team.penalty::after {
   content: ""; position: absolute; top: 0; bottom: 0; left: -160px; width: 90px;
   background: rgba(255, 255, 255, .8); transform: skewX(-24deg);
   animation: shine 1.1s .2s ease-out;
 }
 .scorebar .team.lost { opacity: .45; }
 @keyframes shine { to { left: 110%; } }
+
+/* Penalty (+2 / DNF / DNS on that side's camera): the same light-up as a
+   win, in red, and it keeps glowing until the penalty is cleared. Listed
+   after the win so a penalty on the last solve still shows. */
+.scorebar .team.penalty { background: var(--alert); color: var(--white); opacity: 1; animation: penalty-glow 1s ease-in-out infinite; }
+.scorebar .team.penalty .avatar { background: var(--white); color: var(--alert); }
+@keyframes penalty-glow {
+  0%, 100% { box-shadow: inset 0 0 18px 2px rgba(255, 255, 255, .15); }
+  50%      { box-shadow: inset 0 0 34px 8px rgba(255, 255, 255, .45); }
+}
+
+/* ---------- Solver plate under a score bar (score bug, two matches) ----------
+   Name, time and +2 / DNF of the solver on one side. */
+
+.solver { display: flex; height: 48px; max-width: 430px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.solver.b { flex-direction: row-reverse; }
+.solver > * { flex: none; display: flex; align-items: center; padding: 0 16px; }
+.solver .nm { flex: 0 1 auto; min-width: 0; display: block; line-height: 48px; overflow: hidden; text-overflow: ellipsis;
+              background: var(--ink); color: var(--y-gold); font-size: 24px; }
+.solver.b .nm { color: var(--y-pale); }
+.solver .time { background: var(--y-gold); color: var(--ink); font-size: 30px; font-variant-numeric: tabular-nums; }
+.solver.b .time { background: var(--y-pale); }
+.solver .st { background: var(--y-bright); color: var(--ink); font-size: 30px; }
+/* Penalties: the solver's name box turns red, so the whole plate reads as
+   a penalty at a glance, and it glows as a camera window does. */
+.solver.alert { animation: alarm 1s ease-in-out infinite; }
+.solver.alert .nm { background: var(--alert); color: var(--white); transition: background .2s, color .2s; }
+.solver.alert .st { background: var(--alert); color: var(--white); }
+/* Next to a red name the label flips to white, so the two do not merge.
+   With no name box (player v player) it stays red. */
+.solver.alert.named .st { background: var(--white); color: var(--alert); }
+
+/* ---------- Two matches at once: a score bar on each half ----------
+   Used by the score bug (with two matches on) and the Two matches frame.
+   Match 1 on the left half of the picture, match 2 on the right. */
+
+.duo-half { position: absolute; top: 28px; width: 900px; display: flex; flex-direction: column; gap: 8px; }
+.duo-half.m1 { left: 30px; }
+.duo-half.m2 { left: 990px; }
+.duo-bottom .duo-half { top: auto; bottom: 28px; flex-direction: column-reverse; }
+.duo-half .strip { height: 10px; background: var(--y-pale); }
+/* A narrower score bar than the single one, so two fit across. */
+.duo-half .scorebar { height: 76px; gap: 14px; padding: 0 12px; }
+.duo-half .scorebar .team { font-size: 28px; gap: 12px; }
+.duo-half .scorebar .num { height: 60px; width: 64px; font-size: 42px; }
+.duo-half .scorebar .mid { min-width: 120px; max-width: 220px; gap: 10px; font-size: 16px; }
+.duo-half .scorebar .mid .puzzle { width: 36px !important; height: 36px !important; }
+.duo-half .under { height: 48px; display: flex; justify-content: space-between; }
 
 /* ---------- Result plate under a camera (two-camera frame) ---------- */
 

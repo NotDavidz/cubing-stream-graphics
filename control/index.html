@@ -19,6 +19,19 @@
   nav { display: flex; gap: 4px; flex-wrap: wrap; }
   nav button { background: var(--ink); color: var(--y-gold); }
   nav button.on { background: var(--white); color: var(--ink); }
+  /* Match 1 / Match 2 (only with Settings > Two matches at once). */
+  #matchsel { display: flex; gap: 4px; align-items: center; }
+  #matchsel[hidden] { display: none; }
+  #matchsel > span { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-right: 4px; }
+  #matchsel button { background: var(--ink); color: var(--y-gold); }
+  #matchsel button small { font-weight: 600; opacity: .8; margin-left: 4px; }
+  #matchsel button.on { background: var(--white); color: var(--ink); outline: 3px solid var(--ink); }
+  /* While match 2 is being edited the header turns pale, so it is hard to
+     forget which match the buttons below are changing. */
+  body.match2 header.top { background: var(--y-pale); }
+  /* A block of controls for one match, where both are shown: its boxes sit
+     in the page grid as if the wrapper were not there. */
+  .in-match { display: contents; }
 
   /* ---------- Page layout ---------- */
   #onair, #app { max-width: 1280px; margin: 0 auto; padding: 16px 16px 0; }
@@ -144,6 +157,7 @@
 <header class="top">
   <h1>UW Cubing stream control</h1>
   <nav id="tabs"></nav>
+  <div id="matchsel" hidden></div>
   <span class="conn" id="conn"></span>
 </header>
 <!-- Scene buttons and a small preview. Only the Live tab uses this strip; the

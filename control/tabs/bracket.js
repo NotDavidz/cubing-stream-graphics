@@ -1,10 +1,10 @@
 // Bracket tab: who is in it, and the result of every match.
 // The format (single / double / Swiss) is chosen under Settings.
 
-import { store, getPath } from "../../shared/store.js";
+import { getPath } from "../../shared/store.js";
 import { buildElimination, swissPair, hasThirdPlace } from "../../shared/bracket.js";
 import { esc } from "../../shared/ui.js";
-import { S, val, btn, box, row, hint, people, teams, matchMode, idByName, clearCameras } from "../kit.js";
+import { S, val, btn, box, row, hint, people, teams, matchMode, idByName, clearCameras, store, twoMatches, inMatch } from "../kit.js";
 
 const FORMATS = { single: "Single elimination", double: "Double elimination", swiss: "Swiss" };
 
@@ -19,7 +19,9 @@ function matchRow(id, a, b, base, won) {
       <input data-path="${base}.sb" value="${esc(val(`${base}.sb`))}" aria-label="Score, ${esc(b)}">
       <span class="nm">${esc(b)}</span>
       <span class="r">${btn("◀ Won", "winner", `${base}:a`, won === "a" ? "on" : "")}${btn("Won ▶", "winner", `${base}:b`, won === "b" ? "on" : "")}
-        ${known ? btn("Play", "loadMatch", [...ids, base].join(":"), "quiet", `title="Put these two on the scoreboard"`) : ""}</span>
+        ${!known ? "" : twoMatches()
+          ? [1, 2].map((n) => inMatch(n, btn(`Play as ${n}`, "loadMatch", [...ids, base].join(":"), "quiet", `title="Put these two on the scoreboard as match ${n}"`))).join("")
+          : btn("Play", "loadMatch", [...ids, base].join(":"), "quiet", `title="Put these two on the scoreboard"`)}</span>
     </div>`;
 }
 

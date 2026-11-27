@@ -20,13 +20,15 @@
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
+import { thisMatch } from "../shared/matches.js";
 import { matchInfo } from "../shared/match.js";
 import { initStage, params, paint, esc, puzzle, puzzleName, shortName } from "../shared/ui.js";
 import { camInfo, camClass, burst } from "../shared/camera.js";
 
 initStage();
 
-store.subscribe((state) => {
+store.subscribe((full) => {
+  const state = thisMatch(full);       // ?match=2 shows the second match
   const slot = (params.get("slot") || state.program?.camSlot) === "b" ? "b" : "a";
   const { cam, who } = camInfo(state, slot);
   const m = matchInfo(state), e = state.event || {};

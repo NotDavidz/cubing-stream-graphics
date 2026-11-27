@@ -15,6 +15,14 @@
   .next .team span { flex: 1; min-width: 0; }
   .next .mid { text-align: center; }
   .next .mid b { display: block; font-size: 46px; font-weight: 800; color: var(--white); }
+
+  /* Two matches at once: both matchups, one line each. */
+  .next.duo { height: 196px; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 34px; }
+  .next.duo .pair { display: grid; grid-template-columns: minmax(0, 1fr) 260px minmax(0, 1fr); align-items: center; gap: 24px; }
+  .next.duo .mid .label { white-space: nowrap; }
+  .next.duo .team { font-size: 32px; gap: 16px; }
+  .next.duo .mid b { font-size: 30px; }
+  .next.duo .mid .label { font-size: 14px; }
 </style>
 </head>
 <body>
@@ -28,7 +36,8 @@
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
-import { initStage, paint, esc, entity, avatar, banner, eventInfobar } from "../shared/ui.js";
+import { thisMatch, matchView, twoMatchesOn } from "../shared/matches.js";
+import { initStage, params, paint, esc, entity, avatar, banner, eventInfobar } from "../shared/ui.js";
 
 initStage();
 let target = null;
@@ -51,14 +60,27 @@ function tick() {
 }
 setInterval(tick, 250);
 
-store.subscribe((state) => {
+store.subscribe((full) => {
+  const state = thisMatch(full);       // ?match=2 shows the second match
   const i = state.intermission || {};
   const a = entity(state, state.match?.a), b = entity(state, state.match?.b);
   target = parseTarget(i.countdownTo);
   paint(".banner", banner(i.title || "Starting Soon", state.event?.subtitle));
   paint(".infobar", eventInfobar(state));
   paint("#hero", `<div class="message" data-fit="wrap">${esc(i.message || "")}</div>${target ? `<div class="clock"></div>` : ""}`);
-  paint("#next", `
+  // Two matches at once: "Up next" lists both, unless the link names one.
+  const both = twoMatchesOn(full) && !params.has("match");
+  document.querySelector("#next").classList.toggle("duo", both);
+  if (both) {
+    paint("#next", [1, 2].map((n) => {
+      const view = matchView(full, n);
+      const x = entity(view, view.match?.a), y = entity(view, view.match?.b);
+      return `<div class="pair">
+        <div class="team a">${avatar(x, 72, "a")}<span data-fit="line">${esc(x.name)}</span></div>
+        <div class="mid"><span class="label">${n === 1 ? "Up next · " : ""}Match ${n}</span><b>VS</b></div>
+        <div class="team b">${avatar(y, 72, "b")}<span data-fit="line">${esc(y.name)}</span></div></div>`;
+    }).join(""));
+  } else paint("#next", `
     <div class="team a">${avatar(a, 96, "a")}<span data-fit="line">${esc(a.name)}</span></div>
     <div class="mid"><span class="label">Up next</span><b>VS</b></div>
     <div class="team b">${avatar(b, 96, "b")}<span data-fit="line">${esc(b.name)}</span></div>`);

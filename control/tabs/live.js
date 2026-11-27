@@ -5,8 +5,8 @@
 // boxes to draw. To give a new scene its controls, write a box function and
 // add one line to PANELS.
 
-import { store } from "../../shared/store.js";
-import { SCENES, sceneById } from "../../shared/scenes.js";
+import { SCENES, sceneById, scenesFor } from "../../shared/scenes.js";
+import { matchPath } from "../../shared/matches.js";
 import { matchInfo, victoryInfo, solveResult, cameraSides } from "../../shared/match.js";
 import { STATUSES } from "../../shared/camera.js";
 import { pickbanStatus, defaultSequence } from "../../shared/pickban.js";
@@ -14,6 +14,7 @@ import { esc, puzzleIcon, puzzleName, shownId } from "../../shared/ui.js";
 import {
   S, redraw, field, number, select, picker, btn, seg, box, row, hint,
   people, teams, nameOf, matchMode, sideOptions, puzzleOptions, clearCameras,
+  store, rawStore, twoMatches, editingMatch, asMatch, inMatch,
 } from "../kit.js";
 import { resultsEditor } from "./bracket.js";
 
@@ -39,17 +40,18 @@ function sidePickers() {
     picker(`Side ${side.toUpperCase()} (${kind})`, "side", side, sideOptions(), S.match?.[side])).join("");
 }
 
-function scoreBox() {
+function scoreBox(title = "Match score") {
   const m = matchInfo(S);
   const half = (side, key, score) => {
-    if (lastScore[key] !== undefined && lastScore[key] !== score) changedAt[key] = Date.now();
-    lastScore[key] = score;
-    const changed = Date.now() - (changedAt[key] || 0) < 400;
+    const mark = `${editingMatch()}:${key}`;
+    if (lastScore[mark] !== undefined && lastScore[mark] !== score) changedAt[mark] = Date.now();
+    lastScore[mark] = score;
+    const changed = Date.now() - (changedAt[mark] || 0) < 400;
     return `<div>
       <div class="who">${esc(m[side].name)}</div><div class="n ${changed ? "changed" : ""}">${score}</div>
       <div class="r centre">${btn("−", "score", `${key}:-1`, "big")}${btn("+", "score", `${key}:1`, "big primary")}</div></div>`;
   };
-  return box("Match score", `
+  return box(title, `
     <div class="score">
       ${half("a", "scoreA", m.scoreA)}
       <div class="mid"><span class="hint">Best of ${m.bestOf}<br>first to ${m.needed}</span>${btn("Swap sides", "swapSides")}${btn("Reset to 0 - 0", "resetScore")}</div>
@@ -63,6 +65,13 @@ function scoreBox() {
 
 const matchupBox = (title) => box(title, row(sidePickers()));
 
+// Where a page shows both matches at once, its controls are drawn once per
+// match, each working on its own match (no need to flip the header switch).
+function forBoth(draw) {
+  if (!twoMatches()) return draw(0);
+  return [1, 2].map((n) => inMatch(n, asMatch(n, () => draw(n)))).join("");
+}
+
 // What the two cameras show right now, read as one solve, by side: side A's
 // time comes from whichever camera has side A's solver.
 function currentSolve() {
@@ -74,10 +83,10 @@ function currentSolve() {
 
 // Solve history: one press takes the two times on the cameras, works out who
 // was faster, gives them the point and adds the solve to the list.
-function solvesBox() {
+function solvesBox(label = "") {
   const m = matchInfo(S), now = currentSolve(), solves = S.match?.solves || [];
   const who = (side) => (side ? esc(m[side].name) : "nobody (tie)");
-  return box(`Solves · ${solves.length} recorded`, `
+  return box(`${label}Solves · ${solves.length} recorded`, `
     <p>${now.ready ? `On the cameras: <b>${esc(now.a)}</b> v <b>${esc(now.b)}</b>, point to <b>${who(now.winner)}</b>.`
       : "Type both times on the cameras (or press DNF), then record the solve."}</p>
     ${row(btn("Record solve", "recordSolve", "", "primary", now.ready ? "" : "disabled"),
@@ -206,17 +215,17 @@ function victoryBox() {
     ${row(field("Banner title", "victory.title", `placeholder="Automatic: Champion / Champions"`), field("Line under the name", "victory.note", `placeholder="e.g. Undefeated all season"`))}`);
 }
 
-function roundBox() {
+function roundBox(title = "Round & puzzle") {
   const round = S.event?.round;
-  return box("Round & puzzle", `
+  return box(title, `
     ${row(field("Round", "event.round"), select("Puzzle", "event.puzzle", puzzleOptions()))}
     ${row(...["Group Stage", "Quarterfinal", "Semifinal", "Final"].map((t) => btn(t, "set", `event.round=${JSON.stringify(t)}`, round === t ? "on" : "")))}`);
 }
 
 // Scene id -> the boxes it needs, most used first.
 const PANELS = {
-  intermission: () => intermissionBox() + matchupBox("Up next"),
-  versus: () => scoreBox(),
+  intermission: () => intermissionBox() + forBoth((n) => matchupBox(n ? `Up next · match ${n}` : "Up next")),
+  versus: () => forBoth((n) => scoreBox(n ? `Match ${n} score` : "Match score")),
   pickban: () => pickbanBox(),
   bracket: () => resultsEditor(),
   competitor: () => personBox(),
@@ -225,9 +234,19 @@ const PANELS = {
   "cam-versus": () => scoreBox() + cameraBox("a") + cameraBox("b") + solvesBox() + alertsBox(),
   "cam-solo": () => soloCameraBox() + alertsBox() + scoreBox(),
   // Listed by side: after Swap sides, camera B's solver is on the left.
-  scorebug: () => { const slot = cameraSides(S);
-    return scoreBox() + cameraBox(slot.a, `Left side · camera ${slot.a.toUpperCase()}`) + cameraBox(slot.b, `Right side · camera ${slot.b.toUpperCase()}`) + solvesBox() + bugBox() + alertsBox(); },
+  // With two matches at once both are on screen, so both get their controls.
+  scorebug: () => forBoth(barControls) + bugBox() + alertsBox(),
+  dual: () => forBoth(barControls) + bugBox() + alertsBox(),
 };
+
+// The score, the two cameras and the solves of one match (n = 0: the only match).
+function barControls(n) {
+  const slot = cameraSides(S), label = n ? `Match ${n} · ` : "";
+  return scoreBox(n ? `Match ${n} score` : "Match score")
+    + cameraBox(slot.a, `${label}Left side · camera ${slot.a.toUpperCase()}`)
+    + cameraBox(slot.b, `${label}Right side · camera ${slot.b.toUpperCase()}`)
+    + solvesBox(label);
+}
 
 // ---------- The tab ----------
 
@@ -257,13 +276,14 @@ export default {
   top() {
     if (onAir() !== lastOnAir) editing = lastOnAir = onAir();   // follow the screen
     return `<h2>On screen now</h2>
-      <div class="scenes">${SCENES.map((s) => {
+      <div class="scenes">${scenesFor(S).map((s) => {
         const live = s.id === onAir();
         return `<div class="scene ${live ? "live" : ""} ${s.id === current() ? "sel" : ""}">
           ${btn(esc(s.name), "edit", s.id, "name", `title="Open the controls for ${esc(s.name)}"`)}
           ${btn(live ? "On air" : "Show", "scene", s.id, "go", `title="Put ${esc(s.name)} on screen"`)}</div>`;
       }).join("")}</div>
-      ${hint("Click a name to open its controls and preview it. <b>Show</b> puts it on the Program source; frames added to OBS on their own are not affected.")}`;
+      ${hint("Click a name to open its controls and preview it. <b>Show</b> puts it on the Program source; frames added to OBS on their own are not affected."
+        + (twoMatches() ? " Both matches share this choice: the Program source shows match 1, and <code>program.html?match=2</code> shows match 2." : ""))}`;
   },
 
   render() {
@@ -271,15 +291,25 @@ export default {
     const waiting = scene.id === onAir() ? "" : `<section class="box wide notice">
         <span><b>${esc(scene.name)}</b> is not on screen yet. Set it up below, then show it.</span>
         ${btn(`Show ${esc(scene.name)}`, "scene", scene.id, "primary")}</section>`;
-    return waiting + (PANELS[scene.id]?.() || "") + roundBox();
+    // A page that shows one match shows match 1 on the Program source. If the
+    // header is on match 2, say so: otherwise a change seems to do nothing.
+    const elsewhere = twoMatches() && !scene.both && editingMatch() === 2 ? `<section class="box wide notice">
+        <span>These controls change <b>match 2</b>, but the Program source shows <b>match 1</b> on this page.
+          Use <code>program.html?match=2</code> (Links &amp; data) to put match 2 on screen.</span>
+        ${btn("Work on match 1", "editMatch", 1, "primary")}</section>` : "";
+    const rounds = scene.both ? forBoth((n) => roundBox(n ? `Match ${n} · round & puzzle` : "Round & puzzle")) : roundBox();
+    return elsewhere + waiting + (PANELS[scene.id]?.() || "") + rounds;
   },
 
   // The preview shows the Program source, or the scene being set up.
   preview() {
     const scene = sceneById(current());
+    const bothMatches = Boolean(scene.both);
+    // Match 2 of a one-match page is not what the Program source shows.
+    const m2 = twoMatches() && editingMatch() === 2 && !bothMatches ? " · match 2 (Program shows match 1)" : "";
     return scene.id === onAir()
-      ? { src: "../frames/program.html", caption: `On screen: ${scene.name}`, live: true }
-      : { src: `../frames/${scene.id}.html`, caption: `Preview: ${scene.name} (not on screen)`, live: false };
+      ? { src: "../frames/program.html", caption: `On screen: ${scene.name}${m2}`, live: true, bothMatches }
+      : { src: `../frames/${scene.id}.html`, caption: `Preview: ${scene.name} (not on screen)${m2}`, live: false, bothMatches };
   },
 
   actions: {
@@ -333,13 +363,16 @@ export default {
       store.patch([{ path: "victory.winner", value: "auto" }, { path: "program.scene", value: "victory" }]);
     },
 
+    // The full path is worked out now, so an automatic clear still reaches the
+    // right match if the operator has switched to the other one meanwhile.
     status(arg) {
       const [slot, id] = arg.split(":");
       const seconds = Number(S.settings?.autoClear) || 0;
-      store.set(`cameras.${slot}.status`, id);
-      clearTimeout(clearTimers[slot]);
+      const path = matchPath(`cameras.${slot}.status`, editingMatch());
+      rawStore.set(path, id);
+      clearTimeout(clearTimers[path]);
       if (id !== "none" && seconds) {
-        clearTimers[slot] = setTimeout(() => store.set(`cameras.${slot}.status`, "none"), seconds * 1000);
+        clearTimers[path] = setTimeout(() => rawStore.set(path, "none"), seconds * 1000);
       }
     },
 

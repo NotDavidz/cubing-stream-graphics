@@ -1,9 +1,8 @@
 // People & teams tab: the roster. Everything a frame knows about a person or
 // a team is entered here.
 
-import { store } from "../../shared/store.js";
 import { esc, puzzleName } from "../../shared/ui.js";
-import { S, field, select, btn, box, row, fold, opened, people, teams, nameOf, newId, puzzleOptions } from "../kit.js";
+import { S, field, select, btn, box, row, fold, opened, people, teams, nameOf, newId, puzzleOptions, store } from "../kit.js";
 
 const teamOf = (id) => teams().find(([, t]) => (t.members || []).includes(id))?.[1].name || "no team";
 

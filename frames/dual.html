@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two matches</title>
+<link rel="stylesheet" href="../shared/theme.css">
+<link rel="stylesheet" href="../shared/camera.css">
+<style>
+  /* Two matches side by side, for a split screen: the left half of the
+     picture is match 1, the right half match 2. The bars are styled in
+     shared/camera.css (.duo-half). A thin pale line marks the split. */
+  .split { position: absolute; left: 957px; top: 0; bottom: 0; width: 6px; background: var(--y-pale); }
+  .split.off { display: none; }
+</style>
+</head>
+<body>
+<!-- Fully transparent overlay for two matches played at once
+     (Settings > Two matches at once). Put each match's camera in its half.
+     Top or bottom follows the score bug setting; ?pos=top or ?pos=bottom
+     pins it. ?split=0 hides the line down the middle. -->
+<div class="stage hollow" id="stage">
+  <div class="split" id="split"></div>
+  <div id="duo"></div>
+</div>
+<script type="module">
+import { store } from "../shared/store.js";
+import { initStage, params } from "../shared/ui.js";
+import { duoMarkup, paintDuo } from "../shared/camera.js";
+
+initStage();
+if (params.get("split") === "0") document.querySelector("#split").classList.add("off");
+document.querySelector("#duo").innerHTML = duoMarkup();
+
+store.subscribe((full) => {
+  const pos = params.get("pos") || full.program?.bugPos;
+  document.querySelector("#stage").classList.toggle("duo-bottom", pos === "bottom");
+  paintDuo(full);
+});
+</script>
+</body>
+</html>

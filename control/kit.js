@@ -5,13 +5,64 @@
 //   - a button (or select) with data-act="name" runs that action
 // The helpers below produce that markup, so a tab is mostly a list of them.
 
-import { getPath } from "../shared/store.js";
+import { store as sharedStore, getPath } from "../shared/store.js";
 import { esc, puzzleName } from "../shared/ui.js";
 import { PUZZLES } from "../shared/puzzles.js";
+import { matchView, matchPath, twoMatchesOn } from "../shared/matches.js";
 
-// The latest state. Importers always see the current value.
+// ---------- Which match the panel is working on ----------
+// With Settings > Two matches at once switched on, the header has a
+// Match 1 / Match 2 switch. Every tab then reads and writes the chosen match
+// without knowing it: S is that match's view of the state (shared/matches.js)
+// and the store below saves "match.*" changes into that match. Each browser
+// remembers its own choice, so two operators can run one match each.
+
+const EDIT_KEY = "uwcc-edit-match";
+let full = null;               // the whole state, as the server has it
+let chosen = 1;
+try { chosen = Number(localStorage.getItem(EDIT_KEY)) === 2 ? 2 : 1; } catch { /* private window */ }
+
+export const twoMatches = () => twoMatchesOn(full);
+let only = 0;                  // set while asMatch() runs
+export const editingMatch = () => (twoMatches() ? (only || chosen) : 1);
+
+// The latest state, as seen by the match being edited. Importers always see
+// the current value.
 export let S = null;
-export function setState(next) { S = next; }
+export function setState(next) { full = next; S = matchView(next, editingMatch()); }
+export function setEditing(n) {
+  chosen = Number(n) === 2 ? 2 : 1;
+  try { localStorage.setItem(EDIT_KEY, String(chosen)); } catch { /* private window */ }
+  if (full) setState(full);
+}
+
+// Draw or run something as match n, whatever the header switch says. Used
+// where both matches are shown at once (the Versus controls, the bracket's
+// Play buttons): markup made inside is wrapped in data-match="n", and
+// control.js runs that markup's buttons and fields as match n again.
+export function asMatch(n, fn) {
+  const keep = [only, S];
+  only = Number(n) === 2 ? 2 : 1;
+  S = matchView(full, editingMatch());
+  try { return fn(); } finally { [only, S] = keep; }
+}
+export const inMatch = (n, html) => `<div class="in-match" data-match="${n}">${html}</div>`;
+
+// The store the tabs use: the same as shared/store.js, except that changes to
+// the match, its cameras, round, puzzle and pick & ban go to the match being
+// edited. rawStore saves paths exactly as given.
+export const rawStore = sharedStore;
+const forMatch = (ops) => ops.map((op) => ({ ...op, path: matchPath(op.path, editingMatch()) }));
+export const store = {
+  get state() { return sharedStore.state; },       // the whole state, never one match's view
+  get online() { return sharedStore.online; },
+  get status() { return sharedStore.status; },
+  subscribe: (fn) => sharedStore.subscribe(fn),
+  patch: (ops) => sharedStore.patch(forMatch(ops)),
+  set: (path, value) => store.patch([{ path, value }]),
+  replace: (next) => sharedStore.replace(next),
+  reset: () => sharedStore.reset(),
+};
 
 // Tabs call redraw() after changing something that is not in the state
 // (which scene's controls are open, for example).

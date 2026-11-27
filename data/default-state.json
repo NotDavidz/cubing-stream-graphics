@@ -5,7 +5,7 @@
     "round": "Semifinal",
     "puzzle": "333"
   },
-  "settings": { "transition": "sweep", "autoClear": 0, "ticker": { "on": false, "seconds": 10, "lines": [] } },
+  "settings": { "transition": "sweep", "autoClear": 0, "twoMatches": false, "ticker": { "on": false, "seconds": 10, "lines": [] } },
   "program": { "scene": "versus", "competitor": "c1", "team": "t1", "camSlot": "a", "bugPos": "top", "bugSolvers": true, "bugHistory": true,
                "cycle": { "competitor": { "seconds": 0, "since": 0 }, "team": { "seconds": 0, "since": 0 } } },
   "competitors": {

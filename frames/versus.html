@@ -53,22 +53,55 @@
   .pips .b i.on { background: var(--y-pale); }
   .pips.long { --pip-gap: 3px; }
   .pips.long i { height: 20px; }
+
+  /* ---------- Two matches at once: both matchups, one above the other ---------- */
+  /* The id is needed: #duo's own display rule would otherwise beat [hidden]. */
+  #one[hidden], #duo[hidden] { display: none; }
+  /* One column: the three-column rule above is for the single matchup. */
+  #duo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+  .mu { display: grid; grid-template-columns: minmax(0, 1fr) 360px minmax(0, 1fr); gap: 22px; min-height: 0; }
+  .mu .side { padding: 20px 24px; gap: 14px; justify-content: center; }
+  .mu .side .head { gap: 20px; }
+  .mu .side .name { font-size: 40px; }
+  .mu .side .detail { font-size: 19px; margin-top: 4px; }
+  .mu .side.won { scale: 1.02; }
+  /* Team members (or a player's numbers) as a line of small chips. */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 92px; overflow: hidden; }
+  .chips span { background: var(--panel-2); padding: 6px 12px; font-size: 20px; font-weight: 600; white-space: nowrap; }
+  .chips b { color: var(--y-gold); font-weight: 800; margin-left: 6px; }
+  .side-b .chips { justify-content: flex-end; }
+  .side-b .chips b { color: var(--y-pale); }
+  .mu .centre { gap: 8px; padding: 0 18px; }
+  .mu .centre .what { font-size: 20px; font-weight: 800; text-transform: uppercase; color: var(--y-gold);
+                      display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .mu .score { font-size: 104px; line-height: 104px; height: 104px; }
+  .mu .vs { font-size: 30px; }
+  .mu .pips i { height: 18px; }
+  .mu .centre .tag { font-size: 18px; padding: 3px 12px; }
+  /* Room for the "wins" tag is kept even before it appears, so nothing moves. */
+  .mu .centre .after { height: 30px; align-items: center; }
 </style>
 </head>
 <body>
 <div class="stage solid">
   <header class="banner"></header>
-  <main>
+  <main id="one">
     <section class="side side-a panel rise" id="a"></section>
     <section class="centre panel" id="centre"></section>
     <section class="side side-b panel rise" id="b"></section>
+  </main>
+  <!-- Settings > Two matches at once: both matchups on the one page. -->
+  <main id="duo" hidden>
+    <div class="mu rise" id="mu1"></div>
+    <div class="mu rise" id="mu2" style="animation-delay:.08s"></div>
   </main>
   <footer class="infobar"></footer>
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
+import { thisMatch, matchView, twoMatchesOn } from "../shared/matches.js";
 import { matchInfo } from "../shared/match.js";
-import { initStage, paint, esc, avatar, puzzle, banner, eventInfobar, puzzleName, confetti, shortName } from "../shared/ui.js";
+import { initStage, params, paint, esc, avatar, puzzle, banner, eventInfobar, puzzleName, confetti, shortName } from "../shared/ui.js";
 
 initStage();
 
@@ -97,7 +130,61 @@ function pips(won, needed) {
   return Array.from({ length: needed }, (_, i) => `<i class="${i < won ? "on" : ""}"></i>`).join("");
 }
 
-store.subscribe((state) => {
+// ---------- Two matches at once ----------
+// One compact matchup: the two sides, with the score between them.
+
+function chips(state, e) {
+  if (e.kind === "team") return e.members.map((m) => `<span>${esc(m.name)}</span>`).join("");
+  const p = state.competitors?.[e.id] || {};
+  const pb = p.events?.[state.event?.puzzle] || {};
+  return [["WCA ID", p.wcaId], ["Team", e.team], ["Avg", pb.average]]
+    .filter(([, v]) => v).map(([k, v]) => `<span>${esc(k)}<b>${esc(v)}</b></span>`).join("");
+}
+
+function compactSide(state, e, which, won) {
+  return `<section class="side side-${which} panel ${won ? "won" : ""}">
+      <div class="head">${avatar(e, 116, which)}
+        <div><div class="name" data-fit="wrap">${esc(e.name)}</div>${e.kind === "team" && e.detail ? `<div class="detail">${esc(e.detail)}</div>` : ""}</div></div>
+      <div class="chips">${chips(state, e)}</div></section>`;
+}
+
+function matchup(state, n) {
+  const m = matchInfo(state), e = state.event || {};
+  const winner = m.cheer;
+  return `${compactSide(state, m.a, "a", winner === "a")}
+    <section class="centre panel">
+      <div class="label">Match ${n} · Best of ${m.bestOf}</div>
+      <div class="what">${puzzle(e.puzzle, 30)}<span data-fit="line">${esc([e.round, puzzleName(e.puzzle, true)].filter(Boolean).join(" · "))}</span></div>
+      <div class="scores">
+        <div class="score" data-fit="line" data-k="a" data-v="${m.scoreA}">${m.scoreA}</div>
+        <div class="vs">VS</div>
+        <div class="score" data-fit="line" data-k="b" data-v="${m.scoreB}">${m.scoreB}</div>
+      </div>
+      <div class="pips ${m.needed > 6 ? "long" : ""}"><div class="a">${pips(m.scoreA, m.needed)}</div><div class="b">${pips(m.scoreB, m.needed)}</div></div>
+      <div class="after">${winner ? `<span class="tag ${winner} pop" data-fit="line">${esc(shortName(m[winner]))} wins</span>` : ""}</div>
+    </section>
+    ${compactSide(state, m.b, "b", winner === "b")}`;
+}
+
+function drawBoth(full) {
+  const views = [matchView(full, 1), matchView(full, 2)];
+  // One round for both (the usual case) goes in the banner; otherwise each
+  // matchup names its own.
+  const rounds = new Set(views.map((v) => v.event?.round || ""));
+  paint(".banner", banner("Matchups", rounds.size === 1 ? [...rounds][0] : ""));
+  views.forEach((view, i) => paint(`#mu${i + 1}`, matchup(view, i + 1)));
+  paint(".infobar", eventInfobar(full));
+}
+
+store.subscribe((full) => {
+  // Two matches at once: both matchups on one page, unless the link names
+  // one of them (?match=1 or ?match=2).
+  const both = twoMatchesOn(full) && !params.has("match");
+  document.querySelector("#one").hidden = both;
+  document.querySelector("#duo").hidden = !both;
+  if (both) return drawBoth(full);
+
+  const state = thisMatch(full);       // ?match=2 shows the second match
   const m = matchInfo(state);
   // Once a side has the wins it needs, it is celebrated here (Settings > Match
   // can switch that off). Winning the whole event has its own page.

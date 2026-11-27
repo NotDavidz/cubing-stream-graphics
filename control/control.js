@@ -6,8 +6,9 @@
 // buttons run (data-act="name"). To add a tab, write the file and add it to
 // TABS below. The markup helpers are in kit.js.
 
-import { store } from "../shared/store.js";
-import { S, setState, onRedraw, opened } from "./kit.js";
+import { matchView } from "../shared/matches.js";
+import { esc } from "../shared/ui.js";
+import { S, setState, onRedraw, opened, store, btn, twoMatches, editingMatch, setEditing, asMatch } from "./kit.js";
 import live from "./tabs/live.js";
 import bracket from "./tabs/bracket.js";
 import people from "./tabs/people.js";
@@ -21,6 +22,11 @@ const ACTIONS = {
   set(arg) {
     const at = arg.indexOf("=");
     store.set(arg.slice(0, at), JSON.parse(arg.slice(at + 1)));
+  },
+  // The Match 1 / Match 2 switch in the header.
+  editMatch(n) {
+    setEditing(n);
+    render();
   },
 };
 for (const tab of TABS) {
@@ -45,12 +51,21 @@ function readInput(el) {
   return el.value;
 }
 
-const run = (el) => ACTIONS[el.dataset.act]?.(el.dataset.arg, el);
+// Inside a data-match="n" block (both matches shown at once) a button or
+// field works on match n, whatever the header switch says.
+const inMatchOf = (el, fn) => {
+  const n = el.closest("[data-match]")?.dataset.match;
+  return n ? asMatch(n, fn) : fn();
+};
+const run = (el) => inMatchOf(el, () => ACTIONS[el.dataset.act]?.(el.dataset.arg, el));
 
 // Click feedback. A click usually redraws the panel, which replaces the very
 // button that was pressed, so the flash is put on the pressed button now and
 // again on its replacement after the redraw.
-const selectorFor = (el) => `button[data-act="${el.dataset.act}"][data-arg="${CSS.escape(el.dataset.arg || "")}"]`;
+const selectorFor = (el) => {
+  const n = el.closest("[data-match]")?.dataset.match;
+  return `${n ? `[data-match="${n}"] ` : ""}button[data-act="${el.dataset.act}"][data-arg="${CSS.escape(el.dataset.arg || "")}"]`;
+};
 let flashed = null;                  // { selector, until }
 function flash(el) {
   if (!el) return;
@@ -62,7 +77,7 @@ function flash(el) {
 document.addEventListener("change", (e) => {
   const el = e.target;
   if (el.dataset.act) return run(el);
-  if (el.dataset.path) store.set(el.dataset.path, readInput(el));
+  if (el.dataset.path) inMatchOf(el, () => store.set(el.dataset.path, readInput(el)));
 });
 
 document.addEventListener("click", (e) => {
@@ -102,6 +117,7 @@ function render() {
 
   const active = document.activeElement;
   const key = active?.dataset?.path;
+  const keepIn = active?.closest?.("[data-match]")?.dataset.match;
   const keep = key && { value: active.value, start: active.selectionStart, end: active.selectionEnd };
   const button = active?.tagName === "BUTTON" && active.dataset.act ? selectorFor(active) : "";
   // Replacing the contents must not move the page: the scroll position is put
@@ -115,13 +131,17 @@ function render() {
     : store.online ? "Connected" : "No server: this browser only";
   $("#conn").classList.toggle("off", lost || !store.online);
 
+  put($("#matchsel"), matchSwitch());
+  $("#matchsel").hidden = !twoMatches();
+  document.body.classList.toggle("match2", editingMatch() === 2);
+
   onair.hidden = !tab.top;
   put(top, tab.top?.() || "");
   put(app, tab.render());
   showPreview(tab.preview?.());
 
   if (keep) {
-    const el = document.querySelector(`[data-path="${CSS.escape(key)}"]`);
+    const el = document.querySelector(`${keepIn ? `[data-match="${keepIn}"] ` : ""}[data-path="${CSS.escape(key)}"]`);
     if (el && el.type !== "checkbox") {
       el.focus({ preventScroll: true });
       if (el.tagName !== "SELECT") {
@@ -138,6 +158,17 @@ function render() {
   }
 }
 
+// Match 1 / Match 2, named by who is playing in each.
+function matchSwitch() {
+  if (!twoMatches()) return "";
+  const full = store.state;
+  const short = (id) => full.teams?.[id]?.tag || full.teams?.[id]?.name || full.competitors?.[id]?.name || "?";
+  return `<span>Controls for</span>${[1, 2].map((n) => {
+    const m = matchView(full, n).match || {};
+    return btn(`Match ${n} <small>${esc(short(m.a))} v ${esc(short(m.b))}</small>`, "editMatch", n, editingMatch() === n ? "on" : "");
+  }).join("")}`;
+}
+
 // Replace an element's contents only if they changed. Every change is drawn
 // twice (once at the click, once when the server confirms it); the second
 // time nothing differs, so the buttons stay put and their flash is not cut off.
@@ -150,7 +181,10 @@ function put(el, html) {
 // The preview is a real frame, so it is only reloaded when it has to show
 // something else. Leaving the tab unloads it.
 function showPreview(view) {
-  const src = view ? new URL(view.src, location.href).href : "about:blank";
+  const url = view ? new URL(view.src, location.href) : null;
+  // Preview the match being run; a page that shows both matches shows both.
+  if (url && editingMatch() === 2 && !view.bothMatches) url.searchParams.set("match", "2");
+  const src = url ? url.href : "about:blank";
   if (frame.dataset.src !== src) {
     frame.dataset.src = src;
     frame.src = src;

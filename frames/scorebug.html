@@ -19,23 +19,7 @@
   /* Under the bar: a plate per side (solver, time, +2 / DNF) and a tag in
      the middle (match point, decider). */
   .under { position: relative; z-index: 1; height: 48px; display: flex; justify-content: space-between; }
-  .solver { display: flex; height: 48px; max-width: 430px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
-  .solver.b { flex-direction: row-reverse; }
-  .solver > * { flex: none; display: flex; align-items: center; padding: 0 16px; }
-  .solver .nm { flex: 0 1 auto; min-width: 0; display: block; line-height: 48px; overflow: hidden; text-overflow: ellipsis;
-                background: var(--ink); color: var(--y-gold); font-size: 24px; }
-  .solver.b .nm { color: var(--y-pale); }
-  .solver .time { background: var(--y-gold); color: var(--ink); font-size: 30px; font-variant-numeric: tabular-nums; }
-  .solver.b .time { background: var(--y-pale); }
-  .solver .st { background: var(--y-bright); color: var(--ink); font-size: 30px; }
-  /* Penalties: the solver's name box turns red, so the whole plate reads as
-     a penalty at a glance, and it glows as a camera window does. */
-  .solver.alert { animation: alarm 1s ease-in-out infinite; }
-  .solver.alert .nm { background: var(--alert); color: var(--white); transition: background .2s, color .2s; }
-  .solver.alert .st { background: var(--alert); color: var(--white); }
-  /* Next to a red name the label flips to white, so the two do not merge.
-     With no name box (player v player) it stays red. */
-  .solver.alert.named .st { background: var(--white); color: var(--alert); }
+  /* The plates themselves (.solver) are styled in shared/camera.css. */
 
   #tag { position: absolute; left: 50%; top: 0; translate: -50% 0; }
   .bug.bottom #tag { top: auto; bottom: 0; }
@@ -51,6 +35,9 @@
   #history .h b { padding: 0 10px; line-height: 36px; color: var(--white); }
   #history .h b.won { background: var(--y-gold); color: var(--ink); }
   #history .h b.b.won { background: var(--y-pale); }
+
+  /* Two matches at once: a bar per match, one on each half (shared/camera.css). */
+  #bug[hidden], #duo[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -58,7 +45,9 @@
      the solvers, their times and penalties hanging off it.
      Top or bottom is chosen in the control panel (Live > Score bug).
      ?pos=top or ?pos=bottom pins it instead. -->
-<div class="stage hollow">
+<div class="stage hollow" id="stage">
+  <!-- Settings > Two matches at once: both matches, unless the link names one. -->
+  <div id="duo" hidden></div>
   <div class="bug rise" id="bug">
     <div class="strip"></div>
     <div class="scorebar" id="scorebar"></div>
@@ -68,27 +57,13 @@
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
-import { matchInfo, cameraSides } from "../shared/match.js";
+import { matchInfo } from "../shared/match.js";
+import { thisMatch, twoMatchesOn } from "../shared/matches.js";
 import { initStage, params, paint, esc, shortName } from "../shared/ui.js";
-import { scoreBar, camInfo } from "../shared/camera.js";
+import { scoreBar, solverPlate as plate, duoMarkup, paintDuo } from "../shared/camera.js";
 
 initStage();
 const HISTORY = 6;       // how many solves fit under the bar
-
-// Each plate sits under the side its solver plays for: the left plate shows
-// whichever camera has side A's solver (camera A, unless sides were swapped).
-// In a team match the plate names the solver; in a player match the bar
-// already does, so the plate holds only the time and the status.
-function plate(state, side, named) {
-  const { cam, who, status } = camInfo(state, cameraSides(state)[side]);
-  const showName = named && who.kind !== "none";
-  const parts = [
-    showName ? `<span class="nm">${esc(who.name)}</span>` : "",
-    cam.time ? `<span class="time" data-k="time" data-v="${esc(cam.time)}">${esc(cam.time)}</span>` : "",
-    status.label ? `<span class="st" data-k="st" data-v="${esc(status.label)}">${esc(status.label)}</span>` : "",
-  ].join("");
-  return parts ? `<div class="solver ${side} ${status.tone || ""} ${showName ? "named" : ""}">${parts}</div>` : "";
-}
 
 function tag(m) {
   if (m.point === "both") return `<span class="tag pop">Decider</span>`;
@@ -96,7 +71,19 @@ function tag(m) {
   return "";
 }
 
-store.subscribe((state) => {
+store.subscribe((full) => {
+  // Two matches at once: both bars, unless the link names one (?match=1 / 2).
+  const both = twoMatchesOn(full) && !params.has("match");
+  const duo = document.querySelector("#duo");
+  document.querySelector("#bug").hidden = both;
+  duo.hidden = !both;
+  if (both) {
+    if (!duo.firstElementChild) duo.innerHTML = duoMarkup();
+    document.querySelector("#stage").classList.toggle("duo-bottom", (params.get("pos") || full.program?.bugPos) === "bottom");
+    return paintDuo(full);
+  }
+
+  const state = thisMatch(full);
   const pos = params.get("pos") || state.program?.bugPos;
   const m = matchInfo(state);
   const named = m.a.kind === "team" && state.program?.bugSolvers !== false;

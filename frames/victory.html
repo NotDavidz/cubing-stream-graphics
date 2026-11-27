@@ -44,6 +44,7 @@
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
+import { thisMatch } from "../shared/matches.js";
 import { victoryInfo } from "../shared/match.js";
 import { initStage, paint, esc, avatar, banner, eventInfobar, puzzleName, confetti } from "../shared/ui.js";
 
@@ -58,7 +59,8 @@ function roster(w) {
       ${avatar(m, 100)}<h3 data-fit="wrap">${esc(m.name)}</h3></div>`).join("");
 }
 
-store.subscribe((state) => {
+store.subscribe((full) => {
+  const state = thisMatch(full);       // ?match=2 shows the second match
   const v = state.victory || {};
   const { winner, loser, score } = victoryInfo(state);
   const e = state.event || {};

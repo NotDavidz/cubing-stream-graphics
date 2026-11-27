@@ -32,6 +32,7 @@
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
+import { thisMatch } from "../shared/matches.js";
 import { initStage, paint, esc, avatar, eventInfobar, LOGO } from "../shared/ui.js";
 import { camInfo, camClass, burst, scoreBar, backdrop } from "../shared/camera.js";
 
@@ -52,7 +53,8 @@ for (const [slot, r] of Object.entries(WINDOWS)) {
     { left: `${r.x - 8}px`, top: `${r.y + r.h + 20}px`, width: `${r.w + 16}px` });
 }
 
-store.subscribe((state) => {
+store.subscribe((full) => {
+  const state = thisMatch(full);       // ?match=2 shows the second match
   paint("#scorebar", scoreBar(state));
   paint(".infobar", eventInfobar(state));
   for (const slot of ["a", "b"]) {

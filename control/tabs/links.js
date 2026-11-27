@@ -1,9 +1,8 @@
 // Links & data tab: the frame links to paste into OBS, and save / load.
 
-import { store } from "../../shared/store.js";
-import { SCENES } from "../../shared/scenes.js";
+import { SCENES, scenesFor } from "../../shared/scenes.js";
 import { esc } from "../../shared/ui.js";
-import { S, btn, box, row, hint } from "../kit.js";
+import { S, btn, box, row, hint, store } from "../kit.js";
 
 // Copying needs a secure page; over plain http on the network, fall back to
 // the old selection trick.
@@ -28,7 +27,7 @@ export default {
     const link = (file, name, note) => `<div class="url"><b>${esc(name)}</b><code>${esc(base + file)}</code>
         ${btn("Copy", "copy", base + file)}<a href="${esc(base + file)}" target="_blank" rel="noopener">Open</a></div>
         ${note ? hint(esc(note)) : ""}`;
-    const group = (kind) => SCENES.filter((s) => s.kind === kind).map((s) =>
+    const group = (kind) => scenesFor(S).filter((s) => s.kind === kind).map((s) =>
       link(`${s.id}.html`, s.name, s.note) + (s.variants || []).map(([query, name]) => link(`${s.id}.html${query}`, name, "")).join("")).join("");
 
     return box("Frame links", `
@@ -38,6 +37,11 @@ export default {
         ${link("program.html", "Program", "One source that shows whatever is chosen under \"On screen now\"")}
         <h3>Solid: shown on their own</h3>${group("solid")}
         <h3>Hollow: go over camera footage</h3>${group("hollow")}`, "wide")
+
+      + (S.settings?.twoMatches ? box("Match 2 links", `
+        ${hint("The same frames, showing match 2. Any link above works for match 2 with <code>?match=2</code> added.")}
+        ${link("program.html?match=2", "Program, match 2", "Shows the scene chosen under \"On screen now\", with match 2's teams and score")}
+        ${SCENES.filter((s) => s.perMatch).map((s) => link(`${s.id}.html?match=2`, `${s.name}, match 2`, "")).join("")}`, "wide") : "")
 
       + box("Save and load", `
         ${hint("Everything you enter is saved automatically in <code>data/state.json</code>. Export a copy before an event, or to reuse a roster.")}
@@ -49,7 +53,7 @@ export default {
     copy: (text, el) => copyText(text).then(() => { el.textContent = "Copied"; }),
     export() {
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(store.state, null, 2)], { type: "application/json" }));
       a.download = "uw-cubing-overlay-state.json";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);

@@ -1,7 +1,8 @@
 // Pieces shared by the hollow (camera) frames.
 
-import { esc, entity, avatar, puzzle } from "./ui.js";
+import { esc, entity, avatar, puzzle, paint } from "./ui.js";
 import { matchInfo, cameraSides } from "./match.js";
+import { matchView } from "./matches.js";
 
 // Everything the operator can flash on a camera. `tone` picks the look:
 // "alert" = red glowing frame, "good" = bright yellow frame.
@@ -38,7 +39,10 @@ export function scoreBar(state) {
   const m = matchInfo(state), e = state.event || {};
   const show = m.showScore;
   // Once the match is won, the winner's half lights up and the other dims.
-  const team = (side) => `<div class="team ${side} ${m.cheer ? (m.cheer === side ? "won" : "lost") : ""}">${
+  // A +2 / DNF / DNS turns that side's half red the same way.
+  const slots = cameraSides(state);
+  const penalty = (side) => camInfo(state, slots[side]).status.tone === "alert";
+  const team = (side) => `<div class="team ${side} ${m.cheer ? (m.cheer === side ? "won" : "lost") : ""} ${penalty(side) ? "penalty" : ""}">${
     avatar(m[side], 62)}<span data-fit="line">${esc(m[side].name)}</span></div>`;
   const num = (side, score) => (show
     ? `<div class="num ${side} ${m.cheer === side ? "won" : ""}" data-k="${side}" data-v="${score}">${score}</div>` : "<span></span>");
@@ -46,6 +50,41 @@ export function scoreBar(state) {
     ${team("a")}${num("a", m.scoreA)}
     <div class="mid">${puzzle(e.puzzle, 46)}<div><span data-fit="line">${esc(e.round || "")}</span><span data-fit="line">Best of ${m.bestOf}</span></div></div>
     ${num("b", m.scoreB)}${team("b")}`;
+}
+
+// The plate under one side of a score bar. It shows whichever camera has
+// that side's solver (camera A for side A, unless sides were swapped). In a
+// team match it names the solver; in a player match the bar already does,
+// so it holds only the time and the status.
+export function solverPlate(state, side, named) {
+  const { cam, who, status } = camInfo(state, cameraSides(state)[side]);
+  const showName = named && who.kind !== "none";
+  const parts = [
+    showName ? `<span class="nm">${esc(who.name)}</span>` : "",
+    cam.time ? `<span class="time" data-k="time" data-v="${esc(cam.time)}">${esc(cam.time)}</span>` : "",
+    status.label ? `<span class="st" data-k="st" data-v="${esc(status.label)}">${esc(status.label)}</span>` : "",
+  ].join("");
+  return parts ? `<div class="solver ${side} ${status.tone || ""} ${showName ? "named" : ""}">${parts}</div>` : "";
+}
+
+// Two matches at once: a score bar for each match, one on each half of the
+// picture, with the solvers' plates under them. duoMarkup() is put on the
+// page once; paintDuo() fills it in on every change.
+export const duoMarkup = () => [1, 2].map((n) => `
+  <div class="duo-half m${n} rise" ${n === 2 ? `style="animation-delay:.08s"` : ""}>
+    <div class="strip"></div><div class="scorebar" id="duo-bar${n}"></div>
+    <div class="under"><div id="duo-${n}a"></div><div id="duo-${n}b"></div></div>
+  </div>`).join("");
+
+export function paintDuo(full) {
+  for (const n of [1, 2]) {
+    const state = matchView(full, n);
+    // In a team match the plates name the solvers, as on the score bug.
+    const named = matchInfo(state).a.kind === "team" && full.program?.bugSolvers !== false;
+    paint(`#duo-bar${n}`, scoreBar(state));
+    paint(`#duo-${n}a`, solverPlate(state, "a", named));
+    paint(`#duo-${n}b`, solverPlate(state, "b", named));
+  }
 }
 
 // The patterned backdrop with rectangular holes cut out for the cameras.

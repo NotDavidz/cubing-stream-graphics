@@ -54,6 +54,34 @@ On the Live tab, click a page's **name** to open its controls and see it in the
 small preview without putting it on screen; press **Show** to put it on screen.
 That way a page can be set up before viewers see it.
 
+## Two matches at once
+
+For two matches from the same bracket played at the same time, turn on
+**Settings > Two matches at once**. With it off, everything works exactly as
+with one match.
+
+- **On screen:** the **Versus** page becomes **Matchups**, with both matchups
+  on the one page, one above the other, each with its own score. The **Up
+  next** strip on **Intermission** lists both. The **Score bug** shows a bar
+  for each match, match 1 on the left half and match 2 on the right. The **Two matches** frame
+  (`dual.html`) is a split screen for camera footage: a score bar for each
+  match, match 1 on the left half and match 2 on the right.
+- **Running both:** the Live tab's controls for Versus and the Score bug show
+  both matches (score, teams, cameras, solves), each working on its own match. The Bracket tab has **Play as 1** and **Play as 2** next to
+  each match, to load it as either match.
+- **Pages that show one match** (Pick & ban, Two cameras, One camera,
+  Champion) show match 1 on the Program source. Their controls work on the
+  match chosen with the **Match 1 / Match 2** switch in the header; while it is
+  on Match 2, a notice says the Program source is showing match 1. The header turns pale while match 2 is chosen. Each laptop remembers
+  its own choice, so two operators can run one match each.
+- **One match on its own:** add `?match=1` or `?match=2` to a frame link, for
+  example `scorebug.html?match=2`. Links & data lists the match 2 links.
+- **Shared by both:** the page on screen, the roster, the bracket, the puzzle
+  pool and the event name.
+
+Switching the setting off keeps match 2 saved; switching it on again brings it
+back.
+
 ## Three ways to use the frames
 
 **Live in OBS.** Add a *Browser* source, paste a frame link (the "Links & data"
@@ -91,6 +119,7 @@ shared/scenes.js          the list of frames (the one place a frame is registere
 shared/store.js           keeps every frame in sync with the server
 shared/ui.js              helpers every frame uses (scaling, banner, avatar, ...)
 shared/match.js           match logic: wins needed, leader, winner
+shared/matches.js         two matches at once: where match 2 is kept, and its view
 shared/bracket.js         bracket and Swiss logic, including byes
 shared/pickban.js         pick and ban logic
 shared/puzzles.js         puzzle list

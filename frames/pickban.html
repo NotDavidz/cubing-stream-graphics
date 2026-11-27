@@ -47,6 +47,7 @@
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
+import { thisMatch } from "../shared/matches.js";
 import { pickbanStatus } from "../shared/pickban.js";
 import { initStage, paint, esc, entity, avatar, puzzle, banner, eventInfobar, puzzleName, shortName } from "../shared/ui.js";
 
@@ -77,7 +78,8 @@ function drawCards(status, sides) {
   }
 }
 
-store.subscribe((state) => {
+store.subscribe((full) => {
+  const state = thisMatch(full);       // ?match=2 shows the second match
   const status = pickbanStatus(state.pickban);
   const sides = { a: entity(state, state.match?.a), b: entity(state, state.match?.b) };
   const next = status.next;

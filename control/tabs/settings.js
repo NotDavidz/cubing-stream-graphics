@@ -21,6 +21,8 @@ export default {
         ${segAct("Who plays", "matchMode", [["team", "Team v team"], ["solo", "Player v player"]], matchMode())}
         ${seg("Score on camera frames", "match.show", [[true, "Shown"], [false, "Hidden"]], true)}
         ${seg("Celebrate the match winner", "match.celebrate", [[true, "Yes"], [false, "No"]], true)}
+        ${seg("Matches at the same time", "settings.tables", [[1, "One"], [2, "Two"]], 1)}
+        ${S.settings?.tables === 2 ? hint("Two: the Live tab gets a Table 1 / Table 2 switch, and the Play button on the Bracket tab asks which table. Table 1 is the match you already have; switching back to One hides table 2 and keeps what was in it.") : ""}
         ${hint("Player v player: the two cameras follow the two players automatically. Best of, round and puzzle are on the Live tab.")}`)
 
       + box("Bracket", `
@@ -59,10 +61,16 @@ export default {
       const ids = (mode === "solo" ? people() : teams()).map(([id]) => id);
       const a = ids.includes(S.match?.a) ? S.match.a : ids[0] || "";
       const b = ids.includes(S.match?.b) ? S.match.b : ids.find((id) => id !== a) || "";
+      // Table 2 (two matches at once) gets the next two, when there are any.
+      const rest = ids.filter((id) => id !== a && id !== b);
+      const a2 = rest[0] || "", b2 = rest[1] || "";
       store.patch([
         { path: "match.mode", value: mode }, { path: "match.a", value: a }, { path: "match.b", value: b },
         { path: "match.source", value: null }, { path: "match.solves", value: [] },
-        ...(mode === "solo" ? [{ path: "cameras.a.competitor", value: a }, { path: "cameras.b.competitor", value: b }] : []),
+        { path: "table2.match.a", value: a2 }, { path: "table2.match.b", value: b2 },
+        { path: "table2.match.source", value: null }, { path: "table2.match.solves", value: [] },
+        ...(mode === "solo" ? [{ path: "cameras.a.competitor", value: a }, { path: "cameras.b.competitor", value: b },
+          { path: "table2.cameras.a.competitor", value: a2 }, { path: "table2.cameras.b.competitor", value: b2 }] : []),
       ]);
     },
     pbPool(id, el) {

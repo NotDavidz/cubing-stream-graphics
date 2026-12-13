@@ -1,7 +1,25 @@
 // Match logic, with no drawing in it: who is playing, who leads, who has won.
 // Frames and the control panel both use this, so they always agree.
 
-import { entity } from "./ui.js";
+import { entity, params } from "./ui.js";
+
+// ---------- Two matches at once ----------
+// Off by default (Settings > Match). When on, a second match and its two
+// cameras live in state.table2, shaped like state.match and state.cameras.
+// Table 1 is state.match and state.cameras, exactly as with one match.
+//
+// A frame shows the table in its link (?table=1 or ?table=2), else the one
+// chosen on the Live tab (state.program.table). tableView() hands a frame the
+// state with that table's match and cameras in the usual places, so nothing
+// else has to know there are two.
+export const twoTables = (state) => Number(state.settings?.tables) === 2;
+
+export function tableView(state, table = params.get("table") || state.program?.table) {
+  if (!twoTables(state) || Number(table) !== 2) return state;
+  const second = state.table2 || {};
+  // Who plays, and whether the score shows, are settings shared by both tables.
+  return { ...state, match: { ...state.match, source: null, solves: [], ...second.match }, cameras: second.cameras || {} };
+}
 
 // Wins needed to take a series: 3 in a best of 5, 7 in a best of 13.
 export function winsNeeded(bestOf) {

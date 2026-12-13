@@ -28,6 +28,7 @@
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
+import { tableView } from "../shared/match.js";
 import { initStage, paint, esc, entity, avatar, banner, eventInfobar } from "../shared/ui.js";
 
 initStage();
@@ -51,7 +52,8 @@ function tick() {
 }
 setInterval(tick, 250);
 
-store.subscribe((state) => {
+store.subscribe((raw) => {
+  const state = tableView(raw);
   const i = state.intermission || {};
   const a = entity(state, state.match?.a), b = entity(state, state.match?.b);
   target = parseTarget(i.countdownTo);

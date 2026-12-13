@@ -198,6 +198,15 @@ Taken from the club posters; keep to them so new frames look like they belong.
   type both times on the cameras, press **Record solve**, and the faster side
   gets the point. +2 adds two seconds; DNF and DNS lose to any time. The last
   six solves are listed under the score bug. It is kept in `match.solves`.
+- Two matches at once (Settings > Match, off by default): for rounds where
+  two matches are played side by side. Table 1 is the usual match; a second
+  match with its own score, cameras and solve history is kept in `table2`.
+  The Live tab gets a Table 1 / Table 2 switch for the controls and a
+  "Frames show" switch, and **Play** on the Bracket tab asks which table.
+  Add `?table=1` or `?table=2` to a frame link to keep it on one table: two
+  score bugs, `scorebug.html?table=1` and `scorebug.html?table=2&pos=bottom`,
+  show both scores over any footage. The Versus page lists both matches, with
+  names and scores only (a link with `?table=` shows one in full). Switched off, everything is as before.
 - Footer strip (Settings, off by default): extra lines such as sponsors or
   socials take turns with the event name in the footer of full pages.
 - Only one copy of the server can run on a port. If it says the port is in

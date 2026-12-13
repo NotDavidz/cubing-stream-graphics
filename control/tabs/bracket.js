@@ -4,6 +4,7 @@
 import { store, getPath } from "../../shared/store.js";
 import { buildElimination, swissPair, hasThirdPlace } from "../../shared/bracket.js";
 import { esc } from "../../shared/ui.js";
+import { twoTables } from "../../shared/match.js";
 import { S, val, btn, box, row, hint, people, teams, matchMode, idByName } from "../kit.js";
 
 const FORMATS = { single: "Single elimination", double: "Double elimination", swiss: "Swiss" };
@@ -19,7 +20,9 @@ function matchRow(id, a, b, base, won) {
       <input data-path="${base}.sb" value="${esc(val(`${base}.sb`))}" aria-label="Score, ${esc(b)}">
       <span class="nm">${esc(b)}</span>
       <span class="r">${btn("◀ Won", "winner", `${base}:a`, won === "a" ? "on" : "")}${btn("Won ▶", "winner", `${base}:b`, won === "b" ? "on" : "")}
-        ${known ? btn("Play", "loadMatch", [...ids, base].join(":"), "quiet", `title="Put these two on the scoreboard"`) : ""}</span>
+        ${!known ? "" : !twoTables(S) ? btn("Play", "loadMatch", [...ids, base].join(":"), "quiet", `title="Put these two on the scoreboard"`)
+          : [1, 2].map((t) => btn(`Play · T${t}`, "loadMatch", [...ids, base, t].join(":"),
+              getPath(S, `${t === 2 ? "table2." : ""}match.source.path`) === base ? "on" : "quiet", `title="Put these two on table ${t}"`)).join("")}</span>
     </div>`;
 }
 
@@ -88,15 +91,17 @@ export default {
     // Put a bracket match on the scoreboard, with the score back at 0 - 0.
     // match.source remembers which bracket match it is, so the final score can
     // be written back with one button (Live > Match score > Save to bracket).
+    // With two matches at once the argument ends in the table to put it on.
     loadMatch(arg) {
-      const [a, b, path] = arg.split(":");
+      const [a, b, path, table] = arg.split(":");
       const solo = !S.teams?.[a];
+      const at = table === "2" && twoTables(S) ? "table2." : "";
       store.patch([
         { path: "match.mode", value: solo ? "solo" : "team" },
-        { path: "match.a", value: a }, { path: "match.b", value: b },
-        { path: "match.scoreA", value: 0 }, { path: "match.scoreB", value: 0 },
-        { path: "match.source", value: { path, a } }, { path: "match.solves", value: [] },
-        ...(solo ? [{ path: "cameras.a.competitor", value: a }, { path: "cameras.b.competitor", value: b }] : []),
+        { path: `${at}match.a`, value: a }, { path: `${at}match.b`, value: b },
+        { path: `${at}match.scoreA`, value: 0 }, { path: `${at}match.scoreB`, value: 0 },
+        { path: `${at}match.source`, value: { path, a } }, { path: `${at}match.solves`, value: [] },
+        ...(solo ? [{ path: `${at}cameras.a.competitor`, value: a }, { path: `${at}cameras.b.competitor`, value: b }] : []),
       ]);
     },
   },

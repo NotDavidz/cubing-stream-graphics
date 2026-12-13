@@ -5,7 +5,8 @@
 <title>Versus</title>
 <link rel="stylesheet" href="../shared/theme.css">
 <style>
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 440px minmax(0, 1fr); gap: 22px; }
+  main, .duel { display: grid; grid-template-columns: minmax(0, 1fr) 440px minmax(0, 1fr); gap: 22px; }
+  main[hidden] { display: none; }
 
   .side { padding: 28px; display: flex; flex-direction: column; gap: 20px; min-width: 0; position: relative; overflow: hidden;
           outline: 6px solid transparent; outline-offset: -6px;
@@ -52,28 +53,54 @@
   .pips .b i.on { background: var(--y-pale); }
   .pips.long { --pip-gap: 3px; }
   .pips.long i { height: 20px; }
+
+  /* Two matches at once: one row per table, names and score only. */
+  main.both { grid-template-columns: none; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .duel { min-height: 0; }
+  .duel .side { justify-content: center; padding: 0 28px; }
+  .duel .side.won { scale: 1.02; }
+  .duel .side .confetti { --fall: 380px; }
+  .duel .name { font-size: 46px; }
+  .duel .centre { gap: 10px; }
+  .duel .score { font-size: 130px; line-height: 130px; height: 130px; }
+  .duel .pips i { height: 18px; }
 </style>
 </head>
 <body>
 <div class="stage solid">
   <header class="banner"></header>
-  <main>
+  <main id="one">
     <section class="side side-a panel rise" id="a"></section>
     <section class="centre panel" id="centre"></section>
     <section class="side side-b panel rise" id="b"></section>
+  </main>
+  <main id="both" class="both" hidden>
+    <div class="duel">
+      <section class="side side-a panel rise" id="a1"></section>
+      <section class="centre panel" id="centre1"></section>
+      <section class="side side-b panel rise" id="b1"></section>
+    </div>
+    <div class="duel">
+      <section class="side side-a panel rise" id="a2"></section>
+      <section class="centre panel" id="centre2"></section>
+      <section class="side side-b panel rise" id="b2"></section>
+    </div>
   </main>
   <footer class="infobar"></footer>
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
-import { matchInfo } from "../shared/match.js";
-import { initStage, paint, esc, avatar, puzzle, banner, eventInfobar, puzzleName, confetti, shortName } from "../shared/ui.js";
+import { matchInfo, tableView, twoTables } from "../shared/match.js";
+import { initStage, paint, esc, avatar, puzzle, banner, eventInfobar, puzzleName, confetti, shortName, params } from "../shared/ui.js";
 
 initStage();
 
-function side(state, e, which, won) {
+// brief: the name and picture only (two matches at once).
+function side(state, e, which, won, brief) {
   let rows;
-  if (e.kind === "team") {
+  if (brief) {
+    rows = "";
+  } else if (e.kind === "team") {
     rows = e.members.map((m) => `<div class="row">
         ${avatar(m, 52, which)}<span class="grow">${esc(m.name)}</span>${m.mainEvent ? puzzle(m.mainEvent, 44) : ""}
       </div>`).join("");
@@ -88,34 +115,46 @@ function side(state, e, which, won) {
       `<div class="row"><span class="grow">${esc(k)}</span><span class="value">${esc(v)}</span></div>`).join("");
   }
   return `${won ? confetti() : ""}<div class="head">${avatar(e, 170, which)}
-      <div><div class="name" data-fit="wrap">${esc(e.name)}</div><div class="detail">${esc(e.kind === "team" ? e.detail : "")}</div></div>
-    </div><div class="rows">${rows}</div>`;
+      <div><div class="name" data-fit="wrap">${esc(e.name)}</div><div class="detail">${esc(e.kind === "team" ? e.detail : brief ? e.team : "")}</div></div>
+    </div>${brief ? "" : `<div class="rows">${rows}</div>`}`;
 }
 
 function pips(won, needed) {
   return Array.from({ length: needed }, (_, i) => `<i class="${i < won ? "on" : ""}"></i>`).join("");
 }
 
-store.subscribe((state) => {
+// One match: the two sides and the score between them. `n` is "" for the
+// usual page, or 1 / 2 for a row of the two-matches page.
+function draw(state, n = "") {
   const m = matchInfo(state);
   // Once a side has the wins it needs, it is celebrated here (Settings > Match
   // can switch that off). Winning the whole event has its own page.
   const winner = m.cheer;
-  paint(".banner", banner("Matchup", [state.event?.round, puzzleName(state.event?.puzzle)].filter(Boolean).join(" · ")));
   for (const which of ["a", "b"]) {
-    document.querySelector(`#${which}`).classList.toggle("won", winner === which);
-    paint(`#${which}`, side(state, m[which], which, winner === which));
+    document.querySelector(`#${which}${n}`).classList.toggle("won", winner === which);
+    paint(`#${which}${n}`, side(state, m[which], which, winner === which, Boolean(n)));
   }
-  paint("#centre", `
-    <div class="label">Best of ${m.bestOf}</div>
+  paint(`#centre${n}`, `
+    <div class="label">${n ? `Table ${n} · ` : ""}Best of ${m.bestOf}</div>
     <div class="scores">
       <div class="score" data-fit="line" data-k="a" data-v="${m.scoreA}">${m.scoreA}</div>
       <div class="vs">VS</div>
       <div class="score" data-fit="line" data-k="b" data-v="${m.scoreB}">${m.scoreB}</div>
     </div>
     <div class="pips ${m.needed > 6 ? "long" : ""}"><div class="a">${pips(m.scoreA, m.needed)}</div><div class="b">${pips(m.scoreB, m.needed)}</div></div>
-    <div class="after">${winner ? `<span class="tag ${winner} pop" data-fit="line">${esc(shortName(m[winner]))} wins</span>` : ""}</div>`);
-  paint(".infobar", eventInfobar(state));
+    <div class="after">${winner && !n ? `<span class="tag ${winner} pop" data-fit="line">${esc(shortName(m[winner]))} wins</span>` : ""}</div>`);
+}
+
+store.subscribe((raw) => {
+  // With two matches at once, both are listed, unless the link keeps the page
+  // on one table (?table=1 or ?table=2).
+  const both = twoTables(raw) && !params.get("table");
+  document.querySelector("#one").hidden = both;
+  document.querySelector("#both").hidden = !both;
+  paint(".banner", banner(both ? "Matchups" : "Matchup", [raw.event?.round, puzzleName(raw.event?.puzzle)].filter(Boolean).join(" · ")));
+  if (both) for (const n of [1, 2]) draw(tableView(raw, n), n);
+  else draw(tableView(raw));
+  paint(".infobar", eventInfobar(raw));
 });
 </script>
 </body>

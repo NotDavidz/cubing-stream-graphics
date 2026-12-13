@@ -3,6 +3,7 @@
 import { store } from "../../shared/store.js";
 import { SCENES } from "../../shared/scenes.js";
 import { esc } from "../../shared/ui.js";
+import { twoTables } from "../../shared/match.js";
 import { S, btn, box, row, hint } from "../kit.js";
 
 // Copying needs a secure page; over plain http on the network, fall back to
@@ -34,6 +35,9 @@ export default {
     return box("Frame links", `
         ${hint(`In OBS: add a <b>Browser</b> source, paste a link, set width 1920 and height 1080. Hollow frames go above your camera sources.
           Add <code>?bg=green</code> for a chroma-key background in post editing (use <code>&amp;bg=green</code> if the link already has a <code>?</code>).`)}
+        ${twoTables(S) ? hint(`Two matches at once: add <code>?table=1</code> or <code>?table=2</code> to a match frame's link to keep it on that table.
+          Without it, the frame shows the table chosen on the Live tab. For both scores at once, add the score bug twice:
+          <code>scorebug.html?table=1</code> and <code>scorebug.html?table=2&amp;pos=bottom</code>.`) : ""}
         <h3>Switched from the Live tab</h3>
         ${link("program.html", "Program", "One source that shows whatever is chosen under \"On screen now\"")}
         <h3>Solid: shown on their own</h3>${group("solid")}

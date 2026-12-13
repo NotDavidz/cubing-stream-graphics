@@ -5,8 +5,8 @@
     "round": "Semifinal",
     "puzzle": "333"
   },
-  "settings": { "transition": "sweep", "autoClear": 0, "ticker": { "on": false, "seconds": 10, "lines": [] } },
-  "program": { "scene": "versus", "competitor": "c1", "team": "t1", "camSlot": "a", "bugPos": "top", "bugSolvers": true, "bugHistory": true,
+  "settings": { "transition": "sweep", "autoClear": 0, "tables": 1, "ticker": { "on": false, "seconds": 10, "lines": [] } },
+  "program": { "scene": "versus", "competitor": "c1", "team": "t1", "camSlot": "a", "table": 1, "bugPos": "top", "bugSolvers": true, "bugHistory": true,
                "cycle": { "competitor": { "seconds": 0, "since": 0 }, "team": { "seconds": 0, "since": 0 } } },
   "competitors": {
     "c1": { "name": "Sample Solver One", "wcaId": "2019SAMP01", "program": "Math, 3B", "bio": "Club champion, Winter 2026.", "mainEvent": "333",
@@ -31,6 +31,13 @@
   "cameras": {
     "a": { "competitor": "c1", "status": "none", "time": "" },
     "b": { "competitor": "c4", "status": "none", "time": "" }
+  },
+  "table2": {
+    "match": { "a": "", "b": "", "scoreA": 0, "scoreB": 0, "bestOf": 5, "solves": [] },
+    "cameras": {
+      "a": { "competitor": "", "status": "none", "time": "" },
+      "b": { "competitor": "", "status": "none", "time": "" }
+    }
   },
   "pickban": {
     "pool": ["333", "222", "444", "pyram", "skewb", "sq1", "minx"],

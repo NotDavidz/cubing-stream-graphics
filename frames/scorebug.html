@@ -63,7 +63,7 @@
 </div>
 <script type="module">
 import { store } from "../shared/store.js";
-import { matchInfo } from "../shared/match.js";
+import { matchInfo, tableView } from "../shared/match.js";
 import { initStage, params, paint, esc, shortName } from "../shared/ui.js";
 import { scoreBar, camInfo } from "../shared/camera.js";
 
@@ -89,7 +89,8 @@ function tag(m) {
   return "";
 }
 
-store.subscribe((state) => {
+store.subscribe((raw) => {
+  const state = tableView(raw);
   const pos = params.get("pos") || state.program?.bugPos;
   const m = matchInfo(state);
   const named = m.a.kind === "team" && state.program?.bugSolvers !== false;

@@ -27,7 +27,7 @@ All frames are 1920x1080.
 | --- | --- | --- |
 | `frames/program.html` | either | One source that shows whichever page the operator picks under "On screen now" |
 | `frames/intermission.html` | solid | Starting soon / be right back, optional countdown |
-| `frames/versus.html` | solid | Two teams or two competitors, with the match score. The side that wins the match is outlined, lifted and showered with confetti |
+| `frames/versus.html` | solid | Two teams or two competitors, with the match score. The side that wins the match is outlined, lifted and showered with confetti. With two matches at once it becomes Matchups, both matches on one page |
 | `frames/pickban.html` | solid | Puzzle pool; sides take turns banning and picking until three remain |
 | `frames/bracket.html` | solid | Single elimination, double elimination or Swiss |
 | `frames/competitor.html` | solid | One person: WCA ID, team, personal bests per puzzle |
@@ -35,7 +35,8 @@ All frames are 1920x1080.
 | `frames/victory.html` | solid | Event champion: the team or person who won the whole event |
 | `frames/cam-versus.html` | hollow | Two camera windows, score bar, +2 / DNF alerts |
 | `frames/cam-solo.html` | hollow | Thin frame around one camera, with the event bulge and score |
-| `frames/scorebug.html` | hollow | The score bar with solver times, penalties and the match win, to lay over any footage |
+| `frames/scorebug.html` | hollow | The score bar with solver times, penalties and the match win, to lay over any footage. With two matches at once, a bar for each |
+| `frames/dual.html` | hollow | Two matches at once only: a split screen with a score bar for each match |
 
 **Solid** frames stand on their own. **Hollow** frames are transparent where the
 camera goes.
@@ -47,7 +48,7 @@ camera goes.
 | **Live** | Choose what is on screen and run it. Only the controls for the chosen page are shown: the score for Versus, one camera for One camera, the person picker for Competitor, and so on. |
 | **Bracket** | The entrant list and every match result. |
 | **People & teams** | The roster: names, photos, personal bests, team members. |
-| **Settings** | Choices made once per event: teams or players, bracket format, pick & ban pool, how pages change, event name. |
+| **Settings** | Choices made once per event: event name, two matches at once, teams or players, bracket format, how pages change, footer strip, pick & ban pool. |
 | **Links & data** | Frame links to paste into OBS, export / import, reset. |
 
 On the Live tab, click a page's **name** to open its controls and see it in the
@@ -60,24 +61,28 @@ For two matches from the same bracket played at the same time, turn on
 **Settings > Two matches at once**. With it off, everything works exactly as
 with one match.
 
-- **On screen:** the **Versus** page becomes **Matchups**, with both matchups
-  on the one page, one above the other, each with its own score. The **Up
-  next** strip on **Intermission** lists both. The **Score bug** shows a bar
-  for each match, match 1 on the left half and match 2 on the right. The **Two matches** frame
-  (`dual.html`) is a split screen for camera footage: a score bar for each
-  match, match 1 on the left half and match 2 on the right.
+- **On screen:** the **Versus** page becomes **Matchups**: both matches on
+  one page, one above the other, each with its own score. The **Up next**
+  strip on **Intermission** lists both. The **Score bug** shows a bar for each
+  match, match 1 on the left half of the picture and match 2 on the right.
+  The **Two matches** frame (`dual.html`) does the same for a split screen of
+  camera footage, with a line down the middle (`?split=0` hides it).
 - **Running both:** the Live tab's controls for Versus and the Score bug show
-  both matches (score, teams, cameras, solves), each working on its own match. The Bracket tab has **Play as 1** and **Play as 2** next to
-  each match, to load it as either match.
+  both matches (score, sides, cameras, solves), each working on its own match.
+  The Bracket tab has **Play as 1** and **Play as 2** next to each match, to
+  load it as either match.
 - **Pages that show one match** (Pick & ban, Two cameras, One camera,
   Champion) show match 1 on the Program source. Their controls work on the
-  match chosen with the **Match 1 / Match 2** switch in the header; while it is
-  on Match 2, a notice says the Program source is showing match 1. The header turns pale while match 2 is chosen. Each laptop remembers
-  its own choice, so two operators can run one match each.
+  match chosen with the **Match 1 / Match 2** switch in the header, which turns
+  pale while Match 2 is chosen; a notice then says the Program source is
+  showing match 1. Each laptop remembers its own choice, so two operators can
+  run one match each.
+- **Each match has its own** score, sides, Best of, cameras, solves, round,
+  puzzle and pick & ban turns.
 - **One match on its own:** add `?match=1` or `?match=2` to a frame link, for
   example `scorebug.html?match=2`. Links & data lists the match 2 links.
 - **Shared by both:** the page on screen, the roster, the bracket, the puzzle
-  pool and the event name.
+  pool, the settings and the event name.
 
 Switching the setting off keeps match 2 saved; switching it on again brings it
 back.
@@ -105,7 +110,9 @@ projector and press F11. Switch pages from the control panel.
 Other link options: `?still=1` turns animation off, `?bg=none` removes the
 patterned background from a solid frame, `?id=c1` pins the competitor or team
 page to one entry, `?slot=a` / `?slot=b` pins a one-camera frame to a camera,
-`?pos=bottom` pins the score bug to the bottom.
+`?pos=top` / `?pos=bottom` pins the score bug (and the Two matches frame) to
+the top or bottom, and `?match=1` / `?match=2` pins a frame to one match when
+two are running.
 
 ## How it is put together
 
@@ -186,8 +193,8 @@ Taken from the club posters; keep to them so new frames look like they belong.
 - Flat colour, square corners, no shadows or gradients. Poppins throughout.
 - Yellow range for nearly everything: bright `#fae203`, gold `#ecc13c`, pale `#eae6a3`.
   Side A is gold, side B is pale.
-- Red (`#e23b2e`) only for penalties and bans. The red glow is used only on a
-  camera frame with a +2, DNF or DNS.
+- Red (`#e23b2e`) only for penalties and bans. The red glow is used only for a
+  +2, DNF or DNS: on that camera's frame and on that side of the score bar.
 
 ## Good to know
 
@@ -205,7 +212,9 @@ Taken from the club posters; keep to them so new frames look like they belong.
   whole roster at a set pace. Every screen works the step out from the clock,
   so they change together as long as the computers' clocks agree.
 - A +2 / DNF / win can clear itself after a few seconds (Live tab, next to the
-  cameras). The control panel does the clearing, so keep it open.
+  cameras). The control panel does the clearing, so keep it open. Camera times
+  and penalties are also cleared when a new match is loaded or the score is
+  reset.
 - A bracket match put on the scoreboard with **Play** can have its final score
   written back with **Save to bracket** on the Live tab.
 - Fonts load from Google Fonts, so the stream PC needs internet (it falls back
@@ -219,14 +228,16 @@ Taken from the club posters; keep to them so new frames look like they belong.
 - Double elimination has no bracket-reset match, and reads best with up to 8 entrants.
 - The "Best of" number (Live tab, next to the score) decides the wins needed
   (first to 3 in a best of 5) and the wording on the score bar.
-- The score bug carries more than the score: a time, +2 or DNF set on camera A
-  hangs under the left side of the bar and camera B under the right, the middle
-  shows "Match point" or "Decider", and the winner's half of the bar turns
-  bright when the match is won.
+- The score bug carries more than the score: each camera's solver, time and
+  +2 / DNF hang under the side that solver plays for (so they follow a swap of
+  sides), the middle shows "Match point" or "Decider", and the winner's half
+  of the bar turns bright when the match is won. A +2 or DNF turns that side
+  of the bar and the solver's name box red, glowing until it is cleared.
 - Solve history (Live > Solves, with the Score bug or Two cameras page open):
-  type both times on the cameras, press **Record solve**, and the faster side
-  gets the point. +2 adds two seconds; DNF and DNS lose to any time. The last
-  six solves are listed under the score bug. It is kept in `match.solves`.
+  type both times on the cameras, press **Record solve**, and the faster
+  solver's side gets the point. +2 adds two seconds; DNF and DNS lose to any
+  time. The last six solves are listed under the score bug. It is kept in
+  `match.solves`.
 - Footer strip (Settings, off by default): extra lines such as sponsors or
   socials take turns with the event name in the footer of full pages.
 - Only one copy of the server can run on a port. If it says the port is in

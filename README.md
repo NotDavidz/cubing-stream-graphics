@@ -104,6 +104,7 @@ projector and press F11. Switch pages from the control panel.
 
 - Stills with real transparency: set things up in the control panel, then run
   `python tools/export_stills.py`. PNGs land in `exports/`.
+  The Two matches frame is saved only while two matches at once is on.
 - Moving overlays: add `?bg=green` to a frame link (also `magenta` or `blue`),
   record it, and chroma-key it in your editor.
 
